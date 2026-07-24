@@ -1,40 +1,37 @@
 import json
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import Optional, Union
+from typing import Optional, Union, List
 from pydantic import BaseModel
 
 from app.database import get_db
 from app.models import User, Campaign, CampaignDispatch
 from app.dependencies.auth import get_current_user, require_admin
+from app.services.twilio_service import send_sms
 
 router = APIRouter(prefix="/campaigns", tags=["Campaign Management"])
 
-# --- HELPER LOGIC ---
 def get_language_code(language_name: str) -> str:
-    """Maps the database language preference to the JSON keys."""
     mapping = {
         "English": "en", "Assamese": "en-as", "Bengali": "en-bn",
         "Gujarati": "en-gu", "Hindi": "en-hi", "Kannada": "en-kn",
         "Malayalam": "en-ml", "Marathi": "en-mr", "Odia": "en-or",
         "Punjabi": "en-pa", "Tamil": "en-ta", "Telugu": "en-te"
     }
-    return mapping.get(language_name, "en") # Default to English if not found
+    return mapping.get(language_name, "en")
 
-# --- SCHEMAS ---
 class CampaignCreate(BaseModel):
     title: str
-    content: Union[dict, str] # Can accept the AI JSON dictionary or standard strings
+    content: Union[dict, str]
     target_state: Optional[str] = None
     target_city: Optional[str] = None
     template_id: Optional[int] = None
+    channels: Optional[List[str]] = ["in_app"] # Default to in_app
 
-# --- ADMIN ROUTES ---
 @router.get("/audit-logs")
 def view_audit_logs(user: User = Depends(require_admin)):
     return {"message": "Welcome Admin. Here are the logs."}
 
-# --- MANAGER ROUTES ---
 @router.get("/filters")
 def get_audience_filters(db: Session = Depends(get_db), current_manager: User = Depends(get_current_user)):
     states = db.query(User.state).filter(User.role == "audience", User.state.isnot(None)).distinct().all()
@@ -47,7 +44,10 @@ def dispatch_campaign(
     db: Session = Depends(get_db), 
     current_manager: User = Depends(get_current_user)
 ):
-    query = db.query(User).filter(User.role == "audience")
+    query = db.query(User).filter(
+        User.role == "audience",
+        User.organization == current_manager.organization
+    )
     if payload.target_state and payload.target_state != "all":
         query = query.filter(User.state == payload.target_state)
     if payload.target_city and payload.target_city != "all":
@@ -55,9 +55,8 @@ def dispatch_campaign(
         
     target_audience = query.all()
     if not target_audience:
-        raise HTTPException(status_code=404, detail="No audience members match these filters.")
+        raise HTTPException(status_code=404, detail="No audience members found in your organization matching these filters.")
 
-    # Convert the AI JSON dictionary to a string so MySQL can save it in the description column
     campaign_description = json.dumps(payload.content) if isinstance(payload.content, dict) else payload.content
 
     new_campaign = Campaign(
@@ -69,24 +68,57 @@ def dispatch_campaign(
     )
     db.add(new_campaign)
     db.flush() 
+
+    # Channel Selection Logic
+    selected_channels = set(payload.channels or [])
+    selected_channels.add("in_app") # Web In-App is MANDATORY
     
-    # Send IN_APP messages only for Phase 1
     dispatches = []
     for user in target_audience:
-        dispatch = CampaignDispatch(
+        user_lang_code = get_language_code(user.language_pref)
+        
+        # Extract localized text for SMS/Email payloads
+        localized_text = campaign_description
+        if isinstance(payload.content, dict) and "translations" in payload.content:
+            localized_text = payload.content["translations"].get(user_lang_code, payload.content["translations"].get("en", ""))
+
+        # 1. MANDATORY WEB IN-APP DISPATCH
+        dispatches.append(CampaignDispatch(
             campaign_id=new_campaign.id,
             recipient_uid=user.uid,
             channel="in_app",
             dispatch_status="delivered"
-        )
-        dispatches.append(dispatch)
+        ))
+        
+        # 2. OPTIONAL SMS DISPATCH
+        if "sms" in selected_channels and user.phone_number:
+            sms_body = f"ALERT: {payload.title}\n{localized_text}"
+            sms_sent = send_sms(user.phone_number, sms_body)
+            
+            dispatches.append(CampaignDispatch(
+                campaign_id=new_campaign.id,
+                recipient_uid=user.uid,
+                channel="sms",
+                dispatch_status="sent" if sms_sent else "failed"
+            ))
+
+        # 3. FUTURE EMAIL DISPATCH (PLACEHOLDER)
+        if "email" in selected_channels and user.email:
+            dispatches.append(CampaignDispatch(
+                campaign_id=new_campaign.id,
+                recipient_uid=user.uid,
+                channel="email",
+                dispatch_status="queued"
+            ))
         
     db.add_all(dispatches)
     db.commit()
     
-    return {"status": "success", "message": f"Broadcast dispatched to {len(target_audience)} citizens."}
+    return {
+        "status": "success", 
+        "message": f"Broadcast dispatched to {len(target_audience)} citizens across channels: {', '.join(selected_channels)}."
+    }
 
-# --- AUDIENCE ROUTES ---
 @router.get("/inbox")
 def get_audience_inbox(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     dispatches = db.query(CampaignDispatch).filter(
@@ -99,20 +131,19 @@ def get_audience_inbox(db: Session = Depends(get_db), current_user: User = Depen
     for d in dispatches:
         localized_message = d.campaign.description
         
-        # Determine if the message is standard text or an AI JSON dictionary
         try:
             content_dict = json.loads(d.campaign.description)
             if "translations" in content_dict:
-                # Extract the user's specific language, fallback to English if missing
                 localized_message = content_dict["translations"].get(user_lang_code, content_dict["translations"].get("en", ""))
         except json.JSONDecodeError:
-            pass # It was a normal string from Milestone 1, just pass it through normally
+            pass
             
         inbox.append({
             "id": d.id,
             "title": d.campaign.title,
             "content": localized_message,
             "sent_at": d.sent_at,
+            "channel": d.channel,
             "status": d.dispatch_status
         })
         

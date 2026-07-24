@@ -1,3 +1,4 @@
+# backend/app/services/ai_service.py
 import json
 import re
 import asyncio
@@ -19,6 +20,7 @@ def _sync_generate_call(location: str, event: str, severity: str, details: str) 
     1. Draft a clear, actionable emergency alert in English. Keep it under 3 sentences.
     2. Translate the English message accurately into the Indian regional languages below.
     3. You MUST return ONLY valid JSON.
+    4. CRITICAL: Do NOT add any extra words, characters, or labels outside of the exact JSON keys provided below.
     
     REQUIRED JSON FORMAT:
     {{
@@ -41,29 +43,21 @@ def _sync_generate_call(location: str, event: str, severity: str, details: str) 
     }}
     """
 
-    # Using the exact same Client configuration as your working pyt.py script
     client = Client(
         host=settings.ollama_api_url,
         headers={'Authorization': 'Bearer ' + settings.ollama_api_key}
     )
 
     messages = [{'role': 'user', 'content': prompt}]
-
-    # We removed format='json' in case the cloud provider rejects that specific flag
     response = client.chat(model=settings.ollama_model, messages=messages)
     return response['message']['content']
 
 async def generate_multilingual_campaign(location: str, event: str, severity: str, details: str) -> dict:
     try:
-        # Run the sync call in a background thread so FastAPI doesn't freeze
         raw_text = await asyncio.to_thread(_sync_generate_call, location, event, severity, details)
         
-        # Print what the AI actually said to the terminal so we can see it!
-        print("\n--- RAW AI RESPONSE ---")
         print(raw_text)
-        print("-----------------------\n")
         
-        # Smart Regex to extract ONLY the JSON dictionary, ignoring any conversational text
         json_match = re.search(r'\{.*\}', raw_text, re.DOTALL)
         
         if not json_match:

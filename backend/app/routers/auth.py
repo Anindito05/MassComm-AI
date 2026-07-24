@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
 from app.schemas import UserSyncRequest
-from app.dependencies.auth import verify_firebase_token
+from app.dependencies.auth import verify_firebase_token, get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -30,19 +30,33 @@ def sync_firebase_user(
             "is_active": existing_user.is_active
         }
     
-    #  ROLE LOGIC & BOOTSTRAP 
+    # --- STRICT VALIDATION RULES ---
+    if sync_data.requested_role == "campaign_manager" and not sync_data.city:
+        raise HTTPException(status_code=400, detail="Managers must specify a city.")
+        
+    if not sync_data.organization:
+        raise HTTPException(status_code=400, detail="Organization is required for all roles.")
+
+    # --- ROLE LOGIC & BOOTSTRAP ---  
     user_count = db.query(User).count()
     is_first_user = user_count == 0
     
     if is_first_user:
         assigned_role = "admin"
         assigned_status = True
+        is_super = True
+        assigned_org = "ADMIN" # Super Admin gets master org
     elif sync_data.requested_role == "campaign_manager":
-        assigned_role = "campaign_manager"
-        assigned_status = False # Internal staff must be approved by Admin
+        # FIX 1: Set to 'unassigned' until the Admin officially approves them!
+        assigned_role = "unassigned" 
+        assigned_status = False # Must be approved
+        is_super = False
+        assigned_org = sync_data.organization
     else:
         assigned_role = "audience"
-        assigned_status = True # Public get immediate access
+        assigned_status = True 
+        is_super = False
+        assigned_org = sync_data.organization
 
     try:
         new_user = User(
@@ -50,12 +64,13 @@ def sync_firebase_user(
             email=sync_data.email,
             full_name=sync_data.full_name,
             phone_number=sync_data.phone_number,
-            organization=sync_data.organization,
+            organization=assigned_org,
             state=sync_data.state,
             city=sync_data.city,
             language_pref=sync_data.language_pref,
             role=assigned_role,
-            is_active=assigned_status
+            is_active=assigned_status,
+            is_super_admin=is_super 
         )
         db.add(new_user)
         db.commit()
