@@ -1,4 +1,7 @@
 import json
+import asyncio
+import httpx
+import requests
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import Optional, Union, List
@@ -20,13 +23,25 @@ def get_language_code(language_name: str) -> str:
     }
     return mapping.get(language_name, "en")
 
+async def send_all_emails_async(email_payloads):
+    """Fires multiple HTTP requests concurrently using async/await."""
+    async with httpx.AsyncClient() as client:
+        tasks = [
+            client.post("http://localhost:5000/api/mail", json=payload, timeout=15.0)
+            for payload in email_payloads
+        ]
+        # Await all of them simultaneously
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        return results
+
+
 class CampaignCreate(BaseModel):
     title: str
     content: Union[dict, str]
     target_state: Optional[str] = None
     target_city: Optional[str] = None
     template_id: Optional[int] = None
-    channels: Optional[List[str]] = ["in_app"] # Default to in_app
+    channels: Optional[List[str]] = ["in_app"]
 
 @router.get("/audit-logs")
 def view_audit_logs(user: User = Depends(require_admin)):
@@ -74,6 +89,9 @@ def dispatch_campaign(
     selected_channels.add("in_app") # Web In-App is MANDATORY
     
     dispatches = []
+    email_payloads = []  
+    email_dispatches = []   
+    
     for user in target_audience:
         user_lang_code = get_language_code(user.language_pref)
         
@@ -102,14 +120,42 @@ def dispatch_campaign(
                 dispatch_status="sent" if sms_sent else "failed"
             ))
 
-        # 3. FUTURE EMAIL DISPATCH (PLACEHOLDER)
+        # 3. ASYNC EMAIL QUEUE (Prepares the data, does not send yet)
         if "email" in selected_channels and user.email:
-            dispatches.append(CampaignDispatch(
+            mail_payload = {
+                "to": user.email,
+                "subject": f"MassComm AI Alert: {payload.title}",
+                "text": localized_text
+            }
+            email_payloads.append(mail_payload)
+            
+            dispatch_record = CampaignDispatch(
                 campaign_id=new_campaign.id,
                 recipient_uid=user.uid,
                 channel="email",
                 dispatch_status="queued"
-            ))
+            )
+            email_dispatches.append(dispatch_record)
+            dispatches.append(dispatch_record)
+            
+    if email_payloads:
+        try:
+            print(f"🚀 Firing {len(email_payloads)} emails concurrently via Node.js...")
+            # Execute the async function from our synchronous route
+            results = asyncio.run(send_all_emails_async(email_payloads))
+            
+            for dispatch_record, result in zip(email_dispatches, results):
+                if isinstance(result, Exception):
+                    print(f" Node.js Mailer Error: {result}")
+                    dispatch_record.dispatch_status = "failed"
+                elif result.status_code == 200:
+                    dispatch_record.dispatch_status = "sent"
+                else:
+                    dispatch_record.dispatch_status = "failed"
+        except Exception as e:
+            print(f" Async Execution Error: {e}")
+            for d in email_dispatches:
+                d.dispatch_status = "failed"
         
     db.add_all(dispatches)
     db.commit()

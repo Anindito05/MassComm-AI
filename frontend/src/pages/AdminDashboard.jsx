@@ -1,3 +1,4 @@
+// frontend/src/pages/AdminDashboard.jsx
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import axios from "axios";

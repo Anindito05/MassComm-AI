@@ -9,6 +9,7 @@ export default function Register() {
     email: "",
     password: "",
     phone: "",
+    organization: "",
     state: "",
     city: "",
     language: "English",
@@ -32,6 +33,7 @@ export default function Register() {
       const extraData = {
         requested_role: "audience",
         phone_number: formData.phone,
+        organization: formData.organization, // NEW: Passing to backend
         state: formData.state,
         city: formData.city,
         language_pref: formData.language,
@@ -70,15 +72,15 @@ export default function Register() {
           </h2>
           <ul className="space-y-4 text-blue-200 text-lg mt-8">
             <li className="flex items-center">
-              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>
+              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>{" "}
               Receive critical local alerts
             </li>
             <li className="flex items-center">
-              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>
+              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>{" "}
               Messages in your native language
             </li>
             <li className="flex items-center">
-              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>
+              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>{" "}
               Direct from verified authorities
             </li>
           </ul>
@@ -126,7 +128,7 @@ export default function Register() {
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1">
-                  Phone Number
+                  Phone Number (For SMS)
                 </label>
                 <input
                   type="tel"
@@ -140,19 +142,35 @@ export default function Register() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
-                Email Address
-              </label>
-              <input
-                type="email"
-                name="email"
-                required
-                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                placeholder="name@example.com"
-                value={formData.email}
-                onChange={handleChange}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
+                  placeholder="name@example.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  Community / Organization
+                </label>
+                <input
+                  type="text"
+                  name="organization"
+                  required
+                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
+                  placeholder="e.g., Green Valley Society"
+                  value={formData.organization}
+                  onChange={handleChange}
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">

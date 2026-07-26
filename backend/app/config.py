@@ -11,10 +11,13 @@ class Settings(BaseSettings):
     ollama_api_url: str = "https://api.your-ollama-cloud-provider.com/v1/chat/completions"
     ollama_api_key: str = ""
     ollama_model: str = "gemma4:cloud"
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_phone_number: str = ""
     @property
     def DATABASE_URL(self) -> str:
         return f"mysql+pymysql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
 
-    model_config = SettingsConfigDict(env_file=".env") 
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore") 
 
 settings = Settings()

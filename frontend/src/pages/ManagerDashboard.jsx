@@ -11,12 +11,12 @@ export default function ManagerDashboard() {
   const [selectedTemplate, setSelectedTemplate] = useState("custom");
   const [campaignData, setCampaignData] = useState({
     title: "",
-    content: "", // This will hold the AI dictionary or plain text
+    content: "",
     target_state: "all",
     target_city: "all",
+    channels: ["in_app"], // Default mandatory channel
   });
 
-  // --- NEW AI STATE ---
   const [aiForm, setAiForm] = useState({
     location: "",
     event: "",
@@ -24,7 +24,6 @@ export default function ManagerDashboard() {
     details: "",
   });
   const [isGenerating, setIsGenerating] = useState(false);
-
   const [isSending, setIsSending] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ text: "", type: "" });
 
@@ -48,25 +47,19 @@ export default function ManagerDashboard() {
     if (currentUser) fetchData();
   }, [currentUser]);
 
-  const handleTemplateChange = (e) => {
-    const tplId = e.target.value;
-    setSelectedTemplate(tplId);
+  const handleChannelToggle = (channel) => {
+    if (channel === "in_app") return; // In-app is mandatory
 
-    if (tplId === "custom") {
-      setCampaignData({ ...campaignData, title: "", content: "" });
-    } else {
-      const tpl = templates.find((t) => t.id === parseInt(tplId));
-      if (tpl) {
-        setCampaignData({
-          ...campaignData,
-          title: `[Official] ${tpl.template_name}`,
-          content: tpl.base_content_english,
-        });
-      }
-    }
+    setCampaignData((prev) => {
+      const exists = prev.channels.includes(channel);
+      const updatedChannels = exists
+        ? prev.channels.filter((c) => c !== channel)
+        : [...prev.channels, channel];
+
+      return { ...prev, channels: updatedChannels };
+    });
   };
 
-  // --- NEW AI GENERATION FUNCTION ---
   const handleGenerateAI = async (e) => {
     e.preventDefault();
     setIsGenerating(true);
@@ -77,19 +70,16 @@ export default function ManagerDashboard() {
       const response = await axios.post(
         "http://127.0.0.1:8000/ai/generate",
         aiForm,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
+        { headers: { Authorization: `Bearer ${token}` } },
       );
 
       const generatedData = response.data.data;
 
-      // Automatically fill the campaign form with the AI's data!
-      setCampaignData({
-        ...campaignData,
+      setCampaignData((prev) => ({
+        ...prev,
         title: generatedData.title,
-        content: generatedData, // We pass the whole JSON dictionary!
-      });
+        content: generatedData,
+      }));
       setSelectedTemplate("custom");
 
       setStatusMsg({
@@ -97,10 +87,8 @@ export default function ManagerDashboard() {
         type: "success",
       });
     } catch (err) {
-      console.error(err);
       setStatusMsg({
-        text:
-          err.response?.data?.detail || "AI Generation failed. Check API Key.",
+        text: err.response?.data?.detail || "AI Generation failed.",
         type: "error",
       });
     } finally {
@@ -115,8 +103,6 @@ export default function ManagerDashboard() {
 
     try {
       const token = await currentUser.getIdToken();
-
-      // FIX 1: Convert "custom" to null so FastAPI's strict integer validation passes!
       const payload = {
         ...campaignData,
         template_id:
@@ -126,9 +112,7 @@ export default function ManagerDashboard() {
       const response = await axios.post(
         "http://127.0.0.1:8000/campaigns/dispatch",
         payload,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
+        { headers: { Authorization: `Bearer ${token}` } },
       );
 
       setStatusMsg({ text: response.data.message, type: "success" });
@@ -137,20 +121,14 @@ export default function ManagerDashboard() {
         content: "",
         target_state: "all",
         target_city: "all",
+        channels: ["in_app"],
       });
       setSelectedTemplate("custom");
     } catch (err) {
-      let errorMessage = "Failed to dispatch campaign.";
-
-      if (err.response?.data?.detail) {
-        if (Array.isArray(err.response.data.detail)) {
-          errorMessage = `Validation Error: ${err.response.data.detail[0].loc[1]} - ${err.response.data.detail[0].msg}`;
-        } else if (typeof err.response.data.detail === "string") {
-          errorMessage = err.response.data.detail;
-        }
-      }
-
-      setStatusMsg({ text: errorMessage, type: "error" });
+      setStatusMsg({
+        text: err.response?.data?.detail || "Failed to dispatch campaign.",
+        type: "error",
+      });
     } finally {
       setIsSending(false);
       setTimeout(() => setStatusMsg({ text: "", type: "" }), 5000);
@@ -162,7 +140,7 @@ export default function ManagerDashboard() {
       <nav className="bg-blue-900 text-white px-8 py-4 flex justify-between items-center shadow-md">
         <div className="flex items-center space-x-4">
           <h1 className="text-xl font-black tracking-tight">MassComm AI</h1>
-          <span className="bg-blue-800 px-3 py-1 rounded text-xs font-semibold tracking-wider uppercase">
+          <span className="bg-blue-800 px-3 py-1 rounded text-xs font-semibold uppercase">
             Manager Console
           </span>
         </div>
@@ -260,7 +238,7 @@ export default function ManagerDashboard() {
                     setAiForm({ ...aiForm, details: e.target.value })
                   }
                   className="w-full p-3 border rounded outline-none h-24 text-sm"
-                  placeholder="e.g., River water entering ground floor homes. Evacuate immediately."
+                  placeholder="e.g., River water entering ground floor homes."
                 />
               </div>
 
@@ -283,6 +261,44 @@ export default function ManagerDashboard() {
             </h3>
 
             <form onSubmit={handleSendCampaign} className="space-y-6">
+              {/* TARGET CHANNELS SELECTOR */}
+              <div className="bg-slate-100 p-4 rounded-lg border border-slate-200">
+                <label className="block text-xs font-bold text-slate-700 mb-2 uppercase tracking-wide">
+                  Target Broadcast Channels
+                </label>
+                <div className="flex items-center space-x-6 text-sm font-semibold">
+                  <label className="flex items-center space-x-2 cursor-not-allowed opacity-80">
+                    <input
+                      type="checkbox"
+                      checked
+                      disabled
+                      className="rounded text-blue-600"
+                    />
+                    <span>Web App (Mandatory)</span>
+                  </label>
+
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={campaignData.channels.includes("sms")}
+                      onChange={() => handleChannelToggle("sms")}
+                      className="rounded text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>SMS (Twilio)</span>
+                  </label>
+
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={campaignData.channels.includes("email")}
+                      onChange={() => handleChannelToggle("email")}
+                      className="rounded text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Email (Node.js Service)</span>
+                  </label>
+                </div>
+              </div>
+
               <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -351,7 +367,7 @@ export default function ManagerDashboard() {
                 </label>
                 <textarea
                   required
-                  readOnly={typeof campaignData.content === "object"} // Lock editing if it's the raw AI JSON
+                  readOnly={typeof campaignData.content === "object"}
                   value={
                     typeof campaignData.content === "object"
                       ? JSON.stringify(campaignData.content, null, 2)
@@ -372,7 +388,9 @@ export default function ManagerDashboard() {
                 disabled={isSending || !campaignData.title}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-lg shadow-lg transition-all disabled:opacity-50 text-lg"
               >
-                {isSending ? "Dispatching..." : "Dispatch Broadcast Now 🚀"}
+                {isSending
+                  ? "Dispatching Broadcast..."
+                  : "Dispatch Broadcast Now 🚀"}
               </button>
             </form>
           </div>

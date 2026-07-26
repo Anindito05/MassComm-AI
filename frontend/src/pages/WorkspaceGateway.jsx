@@ -9,6 +9,7 @@ export default function WorkspaceGateway() {
     email: "",
     password: "",
     organization: "",
+    city: "", // NEW: Required by backend for managers
   });
   const [message, setMessage] = useState({ text: "", isError: false });
   const { login, register } = useAuth();
@@ -20,11 +21,11 @@ export default function WorkspaceGateway() {
     try {
       if (isLogin) {
         await login(formData.email, formData.password);
-        // Automatic context handling routes the active profile
       } else {
         const extraData = {
           requested_role: "campaign_manager",
           organization: formData.organization,
+          city: formData.city, // NEW: Passing to backend
         };
         const credential = await register(
           formData.email,
@@ -36,7 +37,7 @@ export default function WorkspaceGateway() {
           displayName: formData.fullName,
         });
         setMessage({
-          text: "Registration synchronized! Waiting for structural approval.",
+          text: "Registration synchronized! Waiting for Admin clearance.",
           isError: false,
         });
       }
@@ -81,20 +82,37 @@ export default function WorkspaceGateway() {
                   }
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                  Organization / Department
-                </label>
-                <input
-                  type="text"
-                  required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 outline-none focus:border-blue-500 text-slate-100"
-                  placeholder="e.g., Disaster Management Bureau"
-                  value={formData.organization}
-                  onChange={(e) =>
-                    setFormData({ ...formData, organization: e.target.value })
-                  }
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Organization
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 outline-none focus:border-blue-500 text-slate-100"
+                    placeholder="e.g. FEMA"
+                    value={formData.organization}
+                    onChange={(e) =>
+                      setFormData({ ...formData, organization: e.target.value })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Operating City
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 outline-none focus:border-blue-500 text-slate-100"
+                    placeholder="e.g. Kolkata"
+                    value={formData.city}
+                    onChange={(e) =>
+                      setFormData({ ...formData, city: e.target.value })
+                    }
+                  />
+                </div>
               </div>
             </>
           )}
@@ -120,6 +138,7 @@ export default function WorkspaceGateway() {
             <input
               type="password"
               required
+              minLength="6"
               className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 outline-none focus:border-blue-500 text-slate-100"
               placeholder="••••••••"
               value={formData.password}
@@ -133,7 +152,7 @@ export default function WorkspaceGateway() {
             type="submit"
             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-all mt-4"
           >
-            {isLogin ? "Access Workspace Workspace" : "Request Authorization"}
+            {isLogin ? "Access Workspace" : "Request Authorization"}
           </button>
         </form>
 
@@ -141,6 +160,7 @@ export default function WorkspaceGateway() {
           {isLogin ? "New personnel?" : "Already registered?"}{" "}
           <button
             onClick={() => setIsLogin(!isLogin)}
+            type="button"
             className="text-blue-400 font-bold hover:underline"
           >
             {isLogin ? "Request Access Credentials" : "Sign In"}

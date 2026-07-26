@@ -14,21 +14,11 @@ import WorkspaceGateway from "./pages/WorkspaceGateway";
 import AdminDashboard from "./pages/AdminDashboard";
 import ManagerDashboard from "./pages/ManagerDashboard";
 import AudienceDashboard from "./pages/AudienceDashboard";
-// Dashboard Placeholders
-// const AudienceDashboard = () => (
-//   <div className="p-8 text-2xl">Audience Dashboard - My Alerts</div>
-// );
-// const ManagerDashboard = () => (
-//   <div className="p-8 text-2xl">Manager Dashboard - Campaign HQ</div>
-// );
-// const AdminDashboard = () => (
-//   <div className="p-8 text-2xl">Admin Dashboard - System Overview</div>
-// );
+import ProtectedRoute from "./components/ProtectedRoute";
+
 const Unauthorized = () => (
   <div className="p-8 text-2xl text-red-600">Access Denied</div>
 );
-
-import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   const { currentUser, userRole, isActive } = useAuth();
@@ -45,7 +35,7 @@ function App() {
   return (
     <Router>
       <Routes>
-        {/* --- HIDDEN WORKSPACE INTERFACE --- */}
+        {/*  HIDDEN WORKSPACE INTERFACE  */}
         <Route
           path="/reganam-nimda"
           element={
@@ -56,15 +46,6 @@ function App() {
             )
           }
         />
-
-        {/* Update Workspace Dashboards inside Protected Blocks */}
-        <Route element={<ProtectedRoute allowedRoles={["campaign_manager"]} />}>
-          <Route path="/workspace/dashboard" element={<ManagerDashboard />} />
-        </Route>
-
-        <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-          <Route path="/admin" element={<AdminDashboard />} />
-        </Route>
         {/* The Landing Page is now the default root */}
         <Route
           path="/"
@@ -72,7 +53,6 @@ function App() {
             currentUser ? <Navigate to={getHomeRoute()} replace /> : <Landing />
           }
         />
-
         {/* Audience Login/Register */}
         <Route
           path="/login"
@@ -90,7 +70,6 @@ function App() {
             )
           }
         />
-
         <Route
           path="/pending"
           element={
