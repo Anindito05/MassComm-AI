@@ -1,0 +1,13 @@
+# Python Backend
+backend/.env
+backend/.venv/
+backend/__pycache__/
+firebase_credentials.json
+
+# React Frontend
+frontend/node_modules/
+frontend/.env
+
+# Node.js Mail Service
+mail-service/node_modules/
+mail-service/.env
