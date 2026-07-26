@@ -1,46 +1,45 @@
+
+---
+
 # 🌍 MassComm AI: Multilingual Public Outreach Platform
 
-**Infosys Springboard Internship 2026 - Milestone 1**
-
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
-![MySQL](https://img.shields.io/badge/MySQL-005C84?style=for-the-badge&logo=mysql&logoColor=white)
-![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
-![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+**Infosys Springboard Internship 2026 - Milestone 2**
 
 ## 📌 Overview
 
 MassComm AI is an enterprise-grade public awareness and emergency broadcast platform. It is designed to bridge the communication gap between government agencies/NGOs and the general public during critical situations.
 
-The architecture features a strictly **air-gapped design**, separating the public citizen portal from the secure internal organizational workspace.
+The Milestone 2 architecture introduces a **Microservices-based Multi-Channel Dispatch System** and an **AI-Powered Localization Engine**, ensuring citizens receive instant, translated alerts on their preferred devices via Web, SMS, and Email.
 
-## 🚀 Key Features (Milestone 1)
+## 🚀 Key Features (Milestone 2 Updates)
 
-### 1. Enterprise Security & Architecture
+### 1. Multi-Channel Microservices Architecture
 
-- **Air-Gapped Portals:** Public citizens register at `/`, while internal staff (Admins/Managers) utilize a hidden, secure gateway (`/reganam-nimda`).
-- **Role-Based Access Control (RBAC):** Firebase JWTs are intercepted and verified by FastAPI middleware, granting dynamic access to `admin`, `campaign_manager`, or `audience` roles.
-- **Admin Governance Voting:** A custom backend algorithm requiring a majority vote (>50%) among active admins to de-authorize another admin, preventing single-point compromises.
-- **Pending Approval Queue:** Managers are held in a secure staging area upon registration until an Admin verifies their organizational credentials.
+* **Twilio SMS Integration:** Strictly formatted E.164 phone number processing to instantly dispatch emergency text messages via the Twilio API.
+* **Node.js Mailer Microservice:** A standalone Express.js service running on a separate port that handles heavy SMTP email dispatching via `nodemailer`.
+* **Asynchronous Concurrency:** The Python backend utilizes `async/await` and `httpx` to fire concurrent requests to the Node.js microservice, ensuring high-throughput delivery without blocking the main server.
 
-### 2. Campaign Management
+### 2. AI-Powered Localization (Ollama)
 
-- **Template Studio:** Admins can create standardized, reusable disaster management and awareness templates.
-- **Broadcast Studio:** Campaign Managers can filter their target audience by precise demographic data (State/City) to prevent notification spam.
-- **Real-Time Trigger Delivery:** Utilizes React state locks and background polling to push in-app alerts to the Citizen Inbox instantly, without requiring manual browser refreshes.
+* **Automated Translation:** Integrates with an Ollama LLM (`gemma4:cloud`) to instantly translate emergency broadcasts into 12 regional Indian languages.
+* **Dynamic Content Routing:** The backend checks the citizen's database profile and automatically routes the correct translated payload to their SMS, Email, and In-App inbox.
 
-### 3. Rich Data Infrastructure
+### 3. Enterprise Security & Core Architecture (Milestone 1)
 
-- **Demographic Targeting:** Seamlessly captures and stores user locations, organizational affiliations, and language preferences in a relational MySQL database via SQLAlchemy.
+* **Air-Gapped Portals:** Public citizens register at `/`, while internal staff utilize a hidden, secure gateway (`/reganam-nimda`).
+* **Role-Based Access Control (RBAC):** Firebase JWTs are verified by FastAPI middleware, granting dynamic access to `admin`, `campaign_manager`, or `audience`.
+* **Admin Governance Voting:** Algorithm requiring a >50% admin vote to de-authorize another admin, preventing single-point compromises.
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Frontend:** React.js, Tailwind CSS, React Router DOM, Axios
-- **Backend:** Python, FastAPI, SQLAlchemy (ORM), Pydantic
-- **Database:** MySQL
-- **Authentication:** Firebase Auth (Client) + Firebase Admin SDK (Server validation)
+* **Frontend:** React.js, Tailwind CSS, Vite
+* **Primary Backend:** Python, FastAPI, SQLAlchemy (ORM), Pydantic, `httpx`
+* **Mail Microservice:** Node.js, Express.js, Nodemailer
+* **AI & Integrations:** Ollama REST API, Twilio API
+* **Database:** MySQL
+* **Authentication:** Firebase Auth (Client) + Firebase Admin SDK (Server)
 
 ---
 
@@ -48,10 +47,11 @@ The architecture features a strictly **air-gapped design**, separating the publi
 
 ### Prerequisites
 
-- Node.js & npm
-- Python 3.9+
-- MySQL Server running locally (Port 3306)
-- A Firebase Project with Email/Password Auth enabled
+* Node.js & npm
+* Python 3.9+
+* MySQL Server running locally (Port 3306)
+* Firebase Project (Email/Password Auth enabled)
+* Twilio Trial Account & Google App Password (for SMTP)
 
 ### 1. Database Setup
 
@@ -59,48 +59,63 @@ Create a new MySQL database for the project:
 
 ```sql
 CREATE DATABASE infy_spring_2026;
+
 ```
 
-### 2. Backend Setup
+### 2. Primary Backend Setup (FastAPI)
 
-Navigate to the backend directory, install dependencies, and run the server. FastAPI will automatically create the required database tables.
+Navigate to the `backend` directory, set up your `.env`, and run the server.
 
 ```bash
 cd backend
 python -m venv .venv
+# Activate virtual environment (Windows: .venv\Scripts\activate)
 
-# Activate virtual environment (Windows)
-.venv\Scripts\activate
-
-# Install requirements
 pip install -r requirements.txt
 
-# Start the server
+# Start the server (Port 8000)
 uvicorn app.main:app --reload
+
 ```
 
-## 3. Frontend Setup
+*Note: Your `backend/.env` must include database credentials, Ollama API keys, and Twilio credentials.*
 
-Open a new terminal, navigate to the frontend, install dependencies, and start the Vite development server.
+### 3. Mail Microservice Setup (Node.js)
+
+Navigate to the `mail-service` directory to start the background email worker.
+
+```bash
+cd mail-service
+npm install
+
+# Start the microservice (Port 5000)
+node server.js
+
+```
+
+*Note: Your `mail-service/.env` must include the SMTP configuration and the 16-digit Google App password.*
+
+### 4. Frontend Setup
+
+Navigate to the `frontend` directory and start the Vite development server.
 
 ```bash
 cd frontend
 npm install
+
+# Start the UI (Port 5173)
 npm run dev
+
 ```
 
-# Testing Guide
+---
 
-- The Secure Workspace (Staff): Visit http://localhost:5173/reganam-nimda (admin-manager backwards) to register a Manager/Admin account.
+## 🧪 End-to-End Testing Guide
 
-- Bootstrapping the Admin: The backend is configured to automatically assign admin privileges and instantly activate the very first user to sync with the database.
-- The Public Portal (Audience): Visit http://localhost:5173/ to view the landing page and register a mock Citizen account.
+This project requires three terminals running simultaneously (`React: 5173`, `FastAPI: 8000`, `Node: 5000`).
 
-### End-to-End Test:
-
-- Create an Admin, create a Template.
-- Create a Manager (approve them via Admin dashboard).
-- Create an Audience member.
-- Login as Manager, filter by the Audience member's city, and dispatch a template.
-
-- Check the Audience dashboard for real-time delivery.
+1. **Staff Setup:** Visit `http://localhost:5173/reganam-nimda` to register an Admin and a Manager account.
+2. **Audience Setup:** Visit `http://localhost:5173/` and register a mock Citizen account. Ensure you provide a valid phone number and email for testing.
+3. **AI Generation:** Log in as a Manager. Draft an emergency alert (e.g., "Flood Warning") and click the AI Generate button to view the multi-language JSON output.
+4. **Multi-Channel Dispatch:** Select your target city, check the boxes for **SMS** and **Email**, and click Dispatch.
+5. **Verify Concurrency:** Watch the FastAPI terminal log the Twilio SID, while the Node.js terminal logs the SMTP mail success simultaneously. Check your physical phone and inbox for the alerts.
