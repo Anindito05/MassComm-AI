@@ -95,287 +95,592 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
-      <nav className="bg-slate-900 text-white px-8 py-4 flex justify-between items-center shadow-xl">
-        <h1 className="text-xl font-black tracking-tight text-blue-400">
-          MassComm AI{" "}
-          <span className="text-slate-500 font-normal text-sm">
-            | Administration Console
-          </span>
-        </h1>
+    <div className="min-h-screen bg-slate-950 text-white">
+
+  {/* Background */}
+
+  <div className="fixed inset-0 -z-10">
+
+    <div className="absolute top-0 left-0 w-96 h-96 rounded-full bg-blue-600/15 blur-[140px]" />
+
+    <div className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full bg-violet-600/15 blur-[160px]" />
+
+  </div>
+
+  {/* Sidebar */}
+
+  <div className="flex">
+
+    <aside className="w-72 min-h-screen border-r border-slate-800 bg-slate-900/70 backdrop-blur-xl p-8">
+
+      <h1 className="text-3xl font-black">
+
+        MassComm
+
+        <span className="text-blue-500">
+          AI
+        </span>
+
+      </h1>
+
+      <p className="text-slate-500 text-sm mt-2">
+
+        Administration Console
+
+      </p>
+
+      <div className="mt-12 space-y-4">
+
+        <button
+          onClick={() => setActiveTab("users")}
+          className={`w-full rounded-2xl px-5 py-4 text-left font-semibold transition ${
+            activeTab === "users"
+              ? "bg-gradient-to-r from-blue-600 to-violet-600"
+              : "bg-slate-800 hover:bg-slate-700"
+          }`}
+        >
+          👥 User Management
+        </button>
+
+        <button
+          onClick={() => setActiveTab("templates")}
+          className={`w-full rounded-2xl px-5 py-4 text-left font-semibold transition ${
+            activeTab === "templates"
+              ? "bg-gradient-to-r from-blue-600 to-violet-600"
+              : "bg-slate-800 hover:bg-slate-700"
+          }`}
+        >
+          📄 Template Studio
+        </button>
+
+      </div>
+
+      <div className="mt-auto pt-20">
+
         <button
           onClick={logout}
-          className="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-lg transition-all text-sm"
+          className="w-full rounded-2xl bg-red-600 py-4 font-bold hover:bg-red-700 transition"
         >
           Disconnect
         </button>
-      </nav>
 
-      <main className="max-w-7xl mx-auto px-8 py-8">
-        <div className="flex space-x-6 mb-8 border-b border-slate-200">
-          <button
-            onClick={() => setActiveTab("users")}
-            className={`pb-3 font-bold text-sm uppercase tracking-wider border-b-2 transition-all ${activeTab === "users" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-400"}`}
-          >
-            Account Controls
-          </button>
-          <button
-            onClick={() => setActiveTab("templates")}
-            className={`pb-3 font-bold text-sm uppercase tracking-wider border-b-2 transition-all ${activeTab === "templates" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-400"}`}
-          >
-            Template Studio
-          </button>
+      </div>
+
+    </aside>
+
+    {/* Main */}
+
+    <main className="flex-1 p-10">
+
+      <div className="flex items-center justify-between">
+
+        <div>
+
+          <h1 className="text-5xl font-black">
+
+            Dashboard
+
+          </h1>
+
+          <p className="text-slate-400 mt-3">
+
+            Welcome back,
+            <span className="text-blue-400 font-semibold ml-2">
+              {currentUser?.displayName || "Administrator"}
+            </span>
+
+          </p>
+
         </div>
 
-        {activeTab === "users" && (
-          <div className="space-y-8">
-            {/* Pending Approvals */}
-            <div className="bg-white rounded-xl shadow border border-slate-200 p-6">
-              <h3 className="text-lg font-black text-slate-900 mb-4 flex items-center">
-                ⏳ Verification Gate Requests{" "}
-                <span className="ml-2 bg-amber-100 text-amber-800 text-xs px-2.5 py-1 rounded-full">
-                  {pendingUsers.length}
-                </span>
-              </h3>
-              {pendingUsers.length === 0 ? (
-                <p className="text-sm text-slate-400">
-                  No clearance tickets pending.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b text-slate-400 font-bold">
-                        <th className="pb-3">Identity</th>
-                        <th className="pb-3">Organization Context</th>
-                        <th className="pb-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pendingUsers.map((u) => (
-                        <tr key={u.uid} className="border-b last:border-0">
-                          <td className="py-4 font-semibold">
-                            {u.full_name}
-                            <br />
-                            <span className="text-xs text-slate-400">
-                              {u.email}
-                            </span>
-                          </td>
-                          <td className="py-4 text-slate-500">
-                            {u.organization || "N/A"}
-                          </td>
-                          <td className="py-4 text-right space-x-2">
-                            <button
-                              onClick={() =>
-                                handleProcessApproval(u.uid, "campaign_manager")
-                              }
-                              className="bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-blue-700"
-                            >
-                              Approve Manager
-                            </button>
-                            <button
-                              onClick={() =>
-                                handleProcessApproval(u.uid, "admin")
-                              }
-                              className="bg-purple-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-purple-700"
-                            >
-                              Approve Admin
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+      </div>
 
-            {/* Global Directory View */}
-            <div className="bg-white rounded-xl shadow border border-slate-200 p-6">
-              <h3 className="text-lg font-black text-slate-900 mb-4">
-                🛡️ Active Network Access Directory
-              </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b text-slate-400 font-bold">
-                      <th className="pb-3">System Identity</th>
-                      <th className="pb-3">Privilege Architecture</th>
-                      <th className="pb-3">Operational Domain</th>
-                      <th className="pb-3 text-right">Clearance Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {systemUsers
-                      .filter((u) => u.is_active)
-                      .map((u) => (
-                        <tr key={u.uid} className="border-b last:border-0">
-                          <td className="py-4 font-semibold">
-                            {u.full_name}
-                            <br />
-                            <span className="text-xs text-slate-400">
-                              {u.email}
-                            </span>
-                          </td>
-                          <td className="py-4">
-                            <span
-                              className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${u.role === "admin" ? "bg-purple-100 text-purple-800" : u.role === "campaign_manager" ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-800"}`}
-                            >
-                              {u.role}
-                            </span>
-                          </td>
-                          <td className="py-4 text-slate-500">
-                            {u.organization || "Public Domain Node"}
-                          </td>
-                          <td className="py-4 text-right">
-                            {u.uid !== currentUser.uid ? (
-                              <button
-                                onClick={() => handleActionDeauth(u.uid)}
-                                className={`px-3 py-1.5 rounded text-xs font-bold text-white ${u.role === "admin" ? "bg-amber-600 hover:bg-amber-700" : "bg-red-600 hover:bg-red-700"}`}
-                              >
-                                {u.role === "admin"
-                                  ? "Vote Suspend Admin"
-                                  : "Revoke Credentials"}
-                              </button>
-                            ) : (
-                              <span className="text-xs text-slate-400 italic font-medium">
-                                Active Anchor Session
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
+      {/* Stats */}
 
-        {activeTab === "templates" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="bg-white p-6 rounded-xl shadow border border-slate-200 h-fit">
-              <h3 className="text-md font-black uppercase tracking-wider text-slate-500 mb-4">
-                Crate Template Shell
-              </h3>
-              <form onSubmit={handleCreateTemplate} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">
-                    Structural Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newTemplate.template_name}
-                    onChange={(e) =>
-                      setNewTemplate({
-                        ...newTemplate,
-                        template_name: e.target.value,
-                      })
-                    }
-                    className="w-full p-2.5 border rounded-lg outline-none text-sm"
-                    placeholder="e.g., Flash Flood Evacuation Order"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">
-                    Classification Category
-                  </label>
-                  <select
-                    value={newTemplate.category}
-                    onChange={(e) =>
-                      setNewTemplate({
-                        ...newTemplate,
-                        category: e.target.value,
-                      })
-                    }
-                    className="w-full p-2.5 border rounded-lg bg-white outline-none text-sm"
-                  >
-                    <option value="emergency_alert">Emergency Alert</option>
-                    <option value="awareness_drive">Awareness Drive</option>
-                    <option value="educational">Educational</option>
-                    <option value="announcement">Announcement</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">
-                    English Base Content Payload
-                  </label>
-                  <textarea
-                    required
-                    value={newTemplate.base_content_english}
-                    onChange={(e) =>
-                      setNewTemplate({
-                        ...newTemplate,
-                        base_content_english: e.target.value,
-                      })
-                    }
-                    className="w-full p-2.5 border rounded-lg outline-none h-32 text-sm font-mono"
-                    placeholder="CRITICAL IMMINENT ALERT: [Disaster] detected in [Region]..."
-                  />
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    Token parameters must utilize [brackets].
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">
-                    Target Media Interfaces
-                  </label>
-                  <input
-                    type="text"
-                    value={newTemplate.suggested_channels}
-                    onChange={(e) =>
-                      setNewTemplate({
-                        ...newTemplate,
-                        suggested_channels: e.target.value,
-                      })
-                    }
-                    className="w-full p-2.5 border rounded-lg outline-none text-sm"
-                    placeholder="sms, whatsapp, email"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 font-bold text-sm shadow-md transition-all"
-                >
-                  Publish Template Architecture
-                </button>
-              </form>
-            </div>
-            <div className="bg-white p-6 rounded-xl shadow border border-slate-200 lg:col-span-2">
-              <h3 className="text-md font-black uppercase tracking-wider text-slate-500 mb-4">
-                Active Deployable Blueprints
-              </h3>
-              <div className="space-y-4">
-                {templates.map((t) => (
-                  <div
-                    key={t.id}
-                    className="p-4 bg-slate-50 border rounded-xl flex flex-col space-y-2"
-                  >
-                    <div className="flex justify-between items-start">
-                      <h4 className="font-extrabold text-slate-900">
-                        {t.template_name}
-                      </h4>
-                      <span className="text-[10px] bg-slate-200 font-bold px-2 py-0.5 rounded text-slate-600 uppercase tracking-wider">
-                        {t.category}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 font-mono bg-white p-3 border rounded-lg">
-                      {t.base_content_english}
-                    </p>
-                    <div className="text-[11px] text-slate-400 font-medium">
-                      Validated Interfaces:{" "}
-                      <span className="font-bold text-slate-600">
-                        {t.suggested_channels}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
+      <div className="grid lg:grid-cols-4 gap-6 mt-10">
+
+        <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6">
+
+          <p className="text-slate-400">
+            Active Users
+          </p>
+
+          <h2 className="text-5xl font-black mt-3 text-blue-400">
+            {systemUsers.length}
+          </h2>
+
+        </div>
+
+        <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6">
+
+          <p className="text-slate-400">
+            Pending Requests
+          </p>
+
+          <h2 className="text-5xl font-black mt-3 text-yellow-400">
+            {pendingUsers.length}
+          </h2>
+
+        </div>
+
+        <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6">
+
+          <p className="text-slate-400">
+            Templates
+          </p>
+
+          <h2 className="text-5xl font-black mt-3 text-violet-400">
+            {templates.length}
+          </h2>
+
+        </div>
+
+        <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6">
+
+          <p className="text-slate-400">
+            System Status
+          </p>
+
+          <h2 className="text-4xl font-black mt-3 text-green-400">
+            ONLINE
+          </h2>
+
+        </div>
+
+      </div>
+
+      {activeTab === "users" && (
+  <div className="space-y-8">
+
+  {/* Pending Requests */}
+
+  <div className="rounded-3xl bg-slate-900 border border-slate-800 p-8">
+
+    <div className="flex items-center justify-between mb-8">
+
+      <div>
+
+        <h2 className="text-3xl font-black">
+          Pending Approvals
+        </h2>
+
+        <p className="text-slate-400 mt-2">
+          Review and authorize new personnel.
+        </p>
+
+      </div>
+
+      <div className="px-4 py-2 rounded-full bg-yellow-500/20 text-yellow-400 font-bold">
+        {pendingUsers.length} Requests
+      </div>
+
     </div>
-  );
+
+    {pendingUsers.length === 0 ? (
+
+      <div className="rounded-2xl border border-slate-800 bg-slate-950 p-10 text-center">
+
+        <h3 className="text-2xl font-bold text-green-400">
+
+          ✔ Everything is up to date
+
+        </h3>
+
+        <p className="text-slate-500 mt-3">
+
+          No pending approval requests.
+
+        </p>
+
+      </div>
+
+    ) : (
+
+      <div className="grid gap-6">
+
+        {pendingUsers.map((u) => (
+
+          <div
+            key={u.uid}
+            className="rounded-2xl bg-slate-950 border border-slate-800 p-6 flex justify-between items-center hover:border-blue-500 transition"
+          >
+
+            <div>
+
+              <h3 className="text-xl font-bold">
+
+                {u.full_name}
+
+              </h3>
+
+              <p className="text-slate-400 mt-1">
+
+                {u.email}
+
+              </p>
+
+              <p className="text-slate-500 text-sm mt-2">
+
+                {u.organization || "No Organization"}
+
+              </p>
+
+            </div>
+
+            <div className="flex gap-3">
+
+              <button
+                onClick={() =>
+                  handleProcessApproval(u.uid, "campaign_manager")
+                }
+                className="rounded-xl bg-blue-600 px-5 py-3 font-bold hover:bg-blue-700 transition"
+              >
+                Manager
+              </button>
+
+              <button
+                onClick={() =>
+                  handleProcessApproval(u.uid, "admin")
+                }
+                className="rounded-xl bg-violet-600 px-5 py-3 font-bold hover:bg-violet-700 transition"
+              >
+                Admin
+              </button>
+
+            </div>
+
+          </div>
+
+        ))}
+
+      </div>
+
+    )}
+
+  </div>
+
+  {/* Active Users */}
+
+  <div className="rounded-3xl bg-slate-900 border border-slate-800 p-8">
+
+    <div className="flex justify-between items-center mb-8">
+
+      <div>
+
+        <h2 className="text-3xl font-black">
+
+          Active Users
+
+        </h2>
+
+        <p className="text-slate-400 mt-2">
+
+          Users currently authorized on the platform.
+
+        </p>
+
+      </div>
+
+    </div>
+
+    <div className="grid xl:grid-cols-2 gap-6">
+
+      {systemUsers
+        .filter((u) => u.is_active)
+        .map((u) => (
+
+          <div
+            key={u.uid}
+            className="rounded-2xl bg-slate-950 border border-slate-800 p-6 hover:border-blue-500 transition"
+          >
+
+            <div className="flex justify-between">
+
+              <div>
+
+                <h3 className="text-xl font-bold">
+
+                  {u.full_name}
+
+                </h3>
+
+                <p className="text-slate-400">
+
+                  {u.email}
+
+                </p>
+
+              </div>
+
+              <span
+                className={`px-4 py-2 rounded-full text-xs font-bold uppercase ${
+                  u.role === "admin"
+                    ? "bg-violet-600/20 text-violet-300"
+                    : u.role === "campaign_manager"
+                    ? "bg-blue-600/20 text-blue-300"
+                    : "bg-slate-700 text-slate-300"
+                }`}
+              >
+                {u.role}
+              </span>
+
+            </div>
+
+            <p className="text-slate-500 mt-5">
+
+              {u.organization || "Public Domain"}
+
+            </p>
+
+            <div className="mt-6">
+
+              {u.uid !== currentUser.uid ? (
+
+                <button
+                  onClick={() => handleActionDeauth(u.uid)}
+                  className={`rounded-xl px-5 py-3 font-bold text-white transition ${
+                    u.role === "admin"
+                      ? "bg-yellow-600 hover:bg-yellow-700"
+                      : "bg-red-600 hover:bg-red-700"
+                  }`}
+                >
+                  {u.role === "admin"
+                    ? "Suspend Admin"
+                    : "Revoke Access"}
+                </button>
+
+              ) : (
+
+                <span className="text-green-400 font-semibold">
+
+                  Current Session
+
+                </span>
+
+              )}
+
+            </div>
+
+          </div>
+
+        ))}
+
+    </div>
+
+  </div>
+
+</div>
+
+)}
+
+{activeTab === "templates" && (
+          <div className="grid xl:grid-cols-3 gap-8">
+
+  {/* Create Template */}
+
+  <div className="rounded-3xl bg-slate-900 border border-slate-800 p-8 h-fit">
+
+    <h2 className="text-3xl font-black">
+      Create Template
+    </h2>
+
+    <p className="text-slate-400 mt-2 mb-8">
+      Design reusable AI communication templates.
+    </p>
+
+    <form onSubmit={handleCreateTemplate} className="space-y-6">
+
+      <div>
+
+        <label className="block text-sm text-slate-300 mb-2">
+          Template Name
+        </label>
+
+        <input
+          type="text"
+          required
+          value={newTemplate.template_name}
+          onChange={(e)=>
+            setNewTemplate({
+              ...newTemplate,
+              template_name:e.target.value,
+            })
+          }
+          className="w-full rounded-2xl bg-slate-950 border border-slate-700 p-4 text-white outline-none focus:border-blue-500"
+          placeholder="Flood Evacuation"
+        />
+
+      </div>
+
+      <div>
+
+        <label className="block text-sm text-slate-300 mb-2">
+          Category
+        </label>
+
+        <select
+          value={newTemplate.category}
+          onChange={(e)=>
+            setNewTemplate({
+              ...newTemplate,
+              category:e.target.value,
+            })
+          }
+          className="w-full rounded-2xl bg-slate-950 border border-slate-700 p-4"
+        >
+          <option value="emergency_alert">Emergency Alert</option>
+          <option value="awareness_drive">Awareness Drive</option>
+          <option value="educational">Educational</option>
+          <option value="announcement">Announcement</option>
+        </select>
+
+      </div>
+
+      <div>
+
+        <label className="block text-sm text-slate-300 mb-2">
+          English Content
+        </label>
+
+        <textarea
+          required
+          value={newTemplate.base_content_english}
+          onChange={(e)=>
+            setNewTemplate({
+              ...newTemplate,
+              base_content_english:e.target.value,
+            })
+          }
+          className="w-full h-40 rounded-2xl bg-slate-950 border border-slate-700 p-4 font-mono outline-none focus:border-blue-500"
+          placeholder="Enter template..."
+        />
+
+      </div>
+
+      <div>
+
+        <label className="block text-sm text-slate-300 mb-2">
+          Channels
+        </label>
+
+        <input
+          type="text"
+          value={newTemplate.suggested_channels}
+          onChange={(e)=>
+            setNewTemplate({
+              ...newTemplate,
+              suggested_channels:e.target.value,
+            })
+          }
+          className="w-full rounded-2xl bg-slate-950 border border-slate-700 p-4 outline-none focus:border-blue-500"
+        />
+
+      </div>
+
+      <button
+        type="submit"
+        className="w-full rounded-2xl bg-gradient-to-r from-blue-600 to-violet-600 py-4 font-bold hover:scale-[1.02] transition"
+      >
+        Publish Template
+      </button>
+
+    </form>
+
+  </div>
+
+  {/* Template Library */}
+
+  <div className="xl:col-span-2 rounded-3xl bg-slate-900 border border-slate-800 p-8">
+
+    <div className="flex justify-between items-center mb-8">
+
+      <div>
+
+        <h2 className="text-3xl font-black">
+          Template Library
+        </h2>
+
+        <p className="text-slate-400 mt-2">
+          All published communication templates.
+        </p>
+
+      </div>
+
+      <div className="rounded-full bg-blue-600/20 text-blue-300 px-4 py-2 font-bold">
+
+        {templates.length} Templates
+
+      </div>
+
+    </div>
+
+    <div className="grid lg:grid-cols-2 gap-6">
+
+      {templates.map((t)=>(
+
+        <div
+          key={t.id}
+          className="rounded-2xl bg-slate-950 border border-slate-800 p-6 hover:border-blue-500 transition"
+        >
+
+          <div className="flex justify-between items-center mb-5">
+
+            <h3 className="text-xl font-bold">
+
+              {t.template_name}
+
+            </h3>
+
+            <span className="rounded-full bg-violet-600/20 px-3 py-1 text-xs uppercase font-bold text-violet-300">
+
+              {t.category}
+
+            </span>
+
+          </div>
+
+          <div className="rounded-xl bg-slate-900 border border-slate-800 p-4">
+
+            <pre className="text-sm text-slate-300 whitespace-pre-wrap font-mono">
+
+              {t.base_content_english}
+
+            </pre>
+
+          </div>
+
+          <div className="mt-5 flex justify-between items-center">
+
+            <span className="text-slate-500 text-sm">
+
+              Channels
+
+            </span>
+
+            <span className="text-blue-400 font-semibold">
+
+              {t.suggested_channels}
+
+            </span>
+
+          </div>
+
+        </div>
+
+      ))}
+
+    </div>
+
+  </div>
+
+</div>
+
+)}
+
+            </main>
+
+    </div>
+
+  </div>
+);
 }

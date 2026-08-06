@@ -24,115 +24,262 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-50 font-sans">
-      {/* Left Panel - Public Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 p-12 text-white flex-col justify-between">
-        <div>
-          <Link
-            to="/"
-            className="text-3xl font-bold tracking-tight hover:text-blue-200 transition"
-          >
-            MassComm AI
-          </Link>
-        </div>
-        <div>
-          <h2 className="text-4xl font-extrabold mb-4 leading-tight">
-            Your Personal <br /> Alert Dashboard.
-          </h2>
-          <p className="text-blue-200 text-lg max-w-md">
-            Sign in to manage your communication preferences, update your
-            location, and view your recent broadcast history.
-          </p>
-        </div>
-        <div className="text-sm text-blue-300">Public Citizen Portal</div>
-      </div>
+    <div className="min-h-screen bg-slate-950 text-white flex overflow-hidden">
 
-      {/* Right Panel - Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12">
-        <div className="w-full max-w-md">
-          <div className="mb-10 lg:hidden">
-            <h1 className="text-3xl font-bold tracking-tight text-blue-900">
-              MassComm AI
-            </h1>
+      {/* ================= Left Branding ================= */}
+
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden border-r border-slate-800">
+
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-blue-950 to-violet-950"></div>
+
+        <div className="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-blue-600/20 blur-[120px]" />
+
+        <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-violet-600/20 blur-[150px]" />
+
+        <div className="relative z-10 flex flex-col justify-between p-14 w-full">
+
+          <div>
+
+            <Link
+              to="/"
+              className="text-4xl font-black tracking-tight"
+            >
+              MassComm
+              <span className="text-blue-500">AI</span>
+            </Link>
+
+            <p className="text-slate-400 mt-3">
+              AI Powered Public Communication
+            </p>
+
           </div>
 
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
-            Welcome back
-          </h2>
-          <p className="text-gray-500 mb-8">
-            Access your personalized alert dashboard.
-          </p>
+          <div>
 
-          {error && (
-            <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">
+            <div className="inline-flex items-center rounded-full bg-blue-500/10 border border-blue-500/30 px-5 py-2 text-sm text-blue-300 mb-8">
+              🚀 Secure Citizen Portal
+            </div>
+
+            <h1 className="text-6xl font-black leading-tight">
+
+              Welcome
+
+              <br />
+
+              Back.
+
+            </h1>
+
+            <p className="mt-8 text-slate-300 text-lg leading-8 max-w-md">
+
+              Access multilingual alerts,
+              emergency broadcasts,
+              campaign updates and your
+              personalized notification dashboard.
+
+            </p>
+
+            <div className="grid grid-cols-3 gap-5 mt-12">
+
+              <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-5">
+
+                <h3 className="text-3xl font-black text-blue-400">
+                  25+
+                </h3>
+
+                <p className="text-sm text-slate-400 mt-2">
+                  Languages
+                </p>
+
+              </div>
+
+              <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-5">
+
+                <h3 className="text-3xl font-black text-green-400">
+                  99%
+                </h3>
+
+                <p className="text-sm text-slate-400 mt-2">
+                  Delivery
+                </p>
+
+              </div>
+
+              <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-5">
+
+                <h3 className="text-3xl font-black text-violet-400">
+                  AI
+                </h3>
+
+                <p className="text-sm text-slate-400 mt-2">
+                  Powered
+                </p>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <div className="text-slate-500 text-sm">
+            © 2026 MassComm AI
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* ================= Right Panel ================= */}
+
+      <div className="flex-1 flex items-center justify-center p-10 bg-slate-950">
+
+        <div className="w-full max-w-md">
+
+          <div className="lg:hidden mb-10 text-center">
+
+            <Link
+              to="/"
+              className="text-4xl font-black"
+            >
+              MassComm
+              <span className="text-blue-500">AI</span>
+            </Link>
+
+          </div>
+
+          <div className="mb-10">
+
+            <span className="inline-block rounded-full bg-blue-500/10 border border-blue-500/30 px-4 py-2 text-sm text-blue-300 mb-6">
+              Secure Login
+            </span>
+
+            <h2 className="text-5xl font-black">
+              Sign In
+            </h2>
+
+            <p className="text-slate-400 mt-4 text-lg">
+              Continue to your personalized dashboard.
+            </p>
+
+          </div>
+
+                    {error && (
+            <div className="mb-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-red-300">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
+
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
-                Email address
+
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Email Address
               </label>
+
               <input
                 type="email"
                 required
-                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none"
-                placeholder="Enter your email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white placeholder:text-slate-500 outline-none transition duration-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
               />
+
             </div>
+
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
+
+              <label className="block text-sm font-medium text-slate-300 mb-2">
                 Password
               </label>
+
               <input
                 type="password"
                 required
-                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none"
-                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white placeholder:text-slate-500 outline-none transition duration-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
               />
+
             </div>
 
             <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center text-gray-600">
+
+              <label className="flex items-center gap-2 text-slate-400">
+
                 <input
                   type="checkbox"
-                  className="mr-2 rounded text-blue-600 focus:ring-blue-500 border-gray-300"
+                  className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-blue-600"
                 />
-                Remember me
+
+                Remember Me
+
               </label>
+
               <a
                 href="#"
-                className="text-blue-600 hover:text-blue-800 font-semibold"
+                className="text-blue-400 hover:text-blue-300 transition"
               >
-                Forgot password?
+                Forgot Password?
               </a>
+
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors shadow-lg shadow-blue-500/30 disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full rounded-2xl bg-gradient-to-r from-blue-600 via-blue-500 to-violet-600 py-4 text-lg font-bold text-white shadow-2xl shadow-blue-900/40 transition duration-300 hover:scale-[1.02] hover:shadow-blue-700/50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSubmitting ? "Authenticating..." : "Sign In"}
+              {isSubmitting ? "Signing In..." : "Sign In"}
             </button>
+
           </form>
 
-          <p className="mt-8 text-center text-sm text-gray-600">
-            Don't have an account?{" "}
+          <div className="relative my-8">
+
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-800"></div>
+            </div>
+
+            <div className="relative flex justify-center text-sm">
+              <span className="bg-slate-950 px-4 text-slate-500">
+                OR
+              </span>
+            </div>
+
+          </div>
+
+          <button
+            className="w-full rounded-2xl border border-slate-700 bg-slate-900 py-4 font-semibold text-slate-300 transition hover:bg-slate-800"
+          >
+            Continue with Google
+          </button>
+
+          <p className="mt-10 text-center text-slate-400">
+
+            Don't have an account?
+
             <Link
               to="/register"
-              className="text-blue-600 hover:text-blue-800 font-semibold"
+              className="ml-2 font-semibold text-blue-400 hover:text-blue-300 transition"
             >
-              Sign up for alerts
+              Create Account
             </Link>
+
           </p>
+
+          <div className="mt-10 text-center text-xs text-slate-600">
+
+            Protected by AI-assisted authentication and secure encryption.
+
+          </div>
+
         </div>
+
       </div>
+
     </div>
   );
 }
