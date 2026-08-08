@@ -1,0 +1,6 @@
+.venv/
+node_modules/
+.env
+firebase_credentials.json
+__pycache__/
+*.pyc
