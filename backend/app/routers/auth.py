@@ -1,3 +1,4 @@
+# backend/app/routers/auth.py
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -30,14 +31,12 @@ def sync_firebase_user(
             "is_active": existing_user.is_active
         }
     
-    # --- STRICT VALIDATION RULES ---
     if sync_data.requested_role == "campaign_manager" and not sync_data.city:
         raise HTTPException(status_code=400, detail="Managers must specify a city.")
         
     if not sync_data.organization:
         raise HTTPException(status_code=400, detail="Organization is required for all roles.")
 
-    # --- ROLE LOGIC & BOOTSTRAP ---  
     user_count = db.query(User).count()
     is_first_user = user_count == 0
     

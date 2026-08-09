@@ -1,3 +1,4 @@
+# backend/app/routers/campaigns.py
 import json
 import asyncio
 import httpx
@@ -194,3 +195,43 @@ def get_audience_inbox(db: Session = Depends(get_db), current_user: User = Depen
         })
         
     return inbox
+
+@router.get("/my-campaigns")
+def get_manager_campaigns(
+    db: Session = Depends(get_db), 
+    current_manager: User = Depends(get_current_user)
+):
+    """Retrieves all campaigns dispatched by the logged-in campaign manager."""
+    campaigns = (
+        db.query(Campaign)
+        .filter(Campaign.created_by == current_manager.uid)
+        .order_by(Campaign.created_at.desc())
+        .all()
+    )
+
+    result = []
+    for c in campaigns:
+        # Calculate dispatch counts
+        total_dispatches = len(c.dispatches)
+        delivered = sum(1 for d in c.dispatches if d.dispatch_status in ["delivered", "sent"])
+        failed = sum(1 for d in c.dispatches if d.dispatch_status == "failed")
+
+        # Parse JSON content if applicable
+        parsed_content = c.description
+        try:
+            parsed_content = json.loads(c.description)
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+        result.append({
+            "id": c.id,
+            "title": c.title,
+            "description": parsed_content,
+            "status": c.status,
+            "created_at": c.created_at,
+            "total_dispatches": total_dispatches,
+            "delivered": delivered,
+            "failed": failed,
+        })
+        
+    return result

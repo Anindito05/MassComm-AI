@@ -4,6 +4,7 @@ backend/.venv/
 backend/__pycache__/
 firebase_credentials.json
 
+
 # React Frontend
 frontend/node_modules/
 frontend/.env
@@ -11,3 +12,5 @@ frontend/.env
 # Node.js Mail Service
 mail-service/node_modules/
 mail-service/.env
+
+pyt.py

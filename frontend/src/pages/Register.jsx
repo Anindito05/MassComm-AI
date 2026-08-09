@@ -1,3 +1,4 @@
+// frontend/src/pages/Register.jsx
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { Link } from "react-router-dom";
@@ -9,7 +10,6 @@ export default function Register() {
     email: "",
     password: "",
     phone: "",
-    organization: "",
     state: "",
     city: "",
     language: "English",
@@ -21,11 +21,15 @@ export default function Register() {
   const { register } = useAuth();
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError("");
     setIsSubmitting(true);
 
@@ -33,7 +37,6 @@ export default function Register() {
       const extraData = {
         requested_role: "audience",
         phone_number: formData.phone,
-        organization: formData.organization, // NEW: Passing to backend
         state: formData.state,
         city: formData.city,
         language_pref: formData.language,
@@ -45,196 +48,230 @@ export default function Register() {
         formData.fullName,
         extraData,
       );
+
       await updateProfile(userCredential.user, {
         displayName: formData.fullName,
       });
     } catch (err) {
-      setError(err.message || "Failed to create an account. Please try again.");
+      setError(err.message || "Failed to create account.");
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-50 font-sans">
-      {/* Left Panel - Public Branding */}
-      <div className="hidden lg:flex lg:w-5/12 bg-gradient-to-br from-indigo-900 via-blue-900 to-blue-800 p-12 text-white flex-col justify-between">
-        <div>
-          <Link
-            to="/"
-            className="text-3xl font-bold tracking-tight hover:text-blue-200 transition"
-          >
-            MassComm AI
-          </Link>
-        </div>
-        <div>
-          <h2 className="text-4xl font-extrabold mb-4 leading-tight">
-            Stay Safe. <br /> Stay Informed.
-          </h2>
-          <ul className="space-y-4 text-blue-200 text-lg mt-8">
-            <li className="flex items-center">
-              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>{" "}
-              Receive critical local alerts
-            </li>
-            <li className="flex items-center">
-              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>{" "}
-              Messages in your native language
-            </li>
-            <li className="flex items-center">
-              <span className="bg-blue-500/20 p-2 rounded-full mr-3">✓</span>{" "}
-              Direct from verified authorities
-            </li>
-          </ul>
-        </div>
-        <div className="text-sm text-blue-300">Public Citizen Portal</div>
-      </div>
+    <div className="min-h-screen bg-slate-950 flex overflow-hidden">
+      {/* LEFT PANEL */}
 
-      {/* Right Panel - Form */}
-      <div className="w-full lg:w-7/12 flex items-center justify-center p-8 sm:p-12 overflow-y-auto">
-        <div className="w-full max-w-lg">
-          <div className="mb-8 lg:hidden">
-            <h1 className="text-3xl font-bold tracking-tight text-blue-900">
-              MassComm AI
-            </h1>
+      <div className="hidden lg:flex lg:w-5/12 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-blue-950 to-violet-950"></div>
+
+        <div className="absolute -top-20 -left-20 w-80 h-80 rounded-full bg-blue-600/20 blur-[120px]" />
+
+        <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-violet-600/20 blur-[150px]" />
+
+        <div className="relative z-10 flex flex-col justify-between w-full p-14">
+          <div>
+            <Link to="/" className="text-4xl font-black text-white">
+              MassComm
+              <span className="text-blue-500">AI</span>
+            </Link>
+
+            <p className="text-slate-400 mt-3">
+              AI Powered Public Communication
+            </p>
           </div>
 
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
-            Join the Network
-          </h2>
-          <p className="text-gray-500 mb-8">
-            Register to receive important updates in your area.
-          </p>
+          <div>
+            <div className="inline-flex rounded-full border border-blue-500/30 bg-blue-500/10 px-5 py-2 text-sm text-blue-300 mb-8">
+              🌍 Join India's AI Communication Network
+            </div>
+
+            <h1 className="text-6xl font-black text-white leading-tight">
+              Stay Safe.
+              <br />
+              Stay Informed.
+            </h1>
+
+            <p className="text-slate-300 mt-8 text-lg leading-8 max-w-md">
+              Register once and receive multilingual government alerts,
+              emergency notifications and awareness campaigns instantly.
+            </p>
+
+            <div className="grid grid-cols-3 gap-5 mt-12">
+              <div className="rounded-2xl bg-slate-900/70 border border-slate-700 p-5">
+                <h2 className="text-3xl font-black text-blue-400">25+</h2>
+
+                <p className="text-slate-400 mt-2 text-sm">Languages</p>
+              </div>
+
+              <div className="rounded-2xl bg-slate-900/70 border border-slate-700 p-5">
+                <h2 className="text-3xl font-black text-green-400">500K+</h2>
+
+                <p className="text-slate-400 mt-2 text-sm">Citizens</p>
+              </div>
+
+              <div className="rounded-2xl bg-slate-900/70 border border-slate-700 p-5">
+                <h2 className="text-3xl font-black text-violet-400">99%</h2>
+
+                <p className="text-slate-400 mt-2 text-sm">Delivery</p>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-slate-600 text-sm">© 2026 MassComm AI</p>
+        </div>
+      </div>
+
+      {/* RIGHT PANEL */}
+
+      <div className="flex-1 flex items-center justify-center p-8 bg-slate-950 overflow-y-auto">
+        <div className="w-full max-w-xl">
+          <div className="lg:hidden mb-10 text-center">
+            <Link to="/" className="text-4xl font-black text-white">
+              MassComm
+              <span className="text-blue-500">AI</span>
+            </Link>
+          </div>
+
+          <div className="mb-10">
+            <span className="inline-flex rounded-full border border-blue-500/30 bg-blue-500/10 px-5 py-2 text-blue-300 text-sm mb-6">
+              Create Account
+            </span>
+
+            <h2 className="text-5xl font-black text-white">Join The Network</h2>
+
+            <p className="text-slate-400 mt-4 text-lg">
+              Register to receive personalized multilingual alerts.
+            </p>
+          </div>
 
           {error && (
-            <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">
+            <div className="mb-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-red-300">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                <label className="block mb-2 text-sm text-slate-300">
                   Full Name
                 </label>
+
                 <input
                   type="text"
                   name="fullName"
                   required
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="John Doe"
                   value={formData.fullName}
                   onChange={handleChange}
+                  placeholder="John Doe"
+                  className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                  Phone Number (For SMS)
+                <label className="block mb-2 text-sm text-slate-300">
+                  Phone Number
                 </label>
+
                 <input
                   type="tel"
                   name="phone"
                   required
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="+91 9876543210"
                   value={formData.phone}
                   onChange={handleChange}
+                  placeholder="+91 9876543210"
+                  className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="name@example.com"
-                  value={formData.email}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                  Community / Organization
-                </label>
-                <input
-                  type="text"
-                  name="organization"
-                  required
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="e.g., Green Valley Society"
-                  value={formData.organization}
-                  onChange={handleChange}
-                />
-              </div>
+            <div>
+              <label className="block mb-2 text-sm text-slate-300">
+                Email Address
+              </label>
+
+              <input
+                type="email"
+                name="email"
+                required
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="name@example.com"
+                className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+              />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                <label className="block mb-2 text-sm text-slate-300">
                   State
                 </label>
+
                 <input
                   type="text"
                   name="state"
                   required
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="West Bengal"
                   value={formData.state}
                   onChange={handleChange}
+                  placeholder="Karnataka"
+                  className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                  City / District
+                <label className="block mb-2 text-sm text-slate-300">
+                  City
                 </label>
+
                 <input
                   type="text"
                   name="city"
                   required
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Kolkata"
                   value={formData.city}
                   onChange={handleChange}
+                  placeholder="Bengaluru"
+                  className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                <label className="block mb-2 text-sm text-slate-300">
                   Preferred Language
                 </label>
+
                 <select
                   name="language"
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                   value={formData.language}
                   onChange={handleChange}
+                  className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                 >
-                  <option value="English">English</option>
-                  <option value="Hindi">Hindi</option>
-                  <option value="Bengali">Bengali</option>
-                  <option value="Telugu">Telugu</option>
-                  <option value="Tamil">Tamil</option>
+                  <option>English</option>
+                  <option>Hindi</option>
+                  <option>Bengali</option>
+                  <option>Tamil</option>
+                  <option>Telugu</option>
+                  <option>Kannada</option>
+                  <option>Malayalam</option>
                 </select>
               </div>
+
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                <label className="block mb-2 text-sm text-slate-300">
                   Password
                 </label>
+
                 <input
                   type="password"
                   name="password"
                   required
-                  minLength="6"
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="••••••••"
+                  minLength={6}
                   value={formData.password}
                   onChange={handleChange}
+                  placeholder="••••••••"
+                  className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-white placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                 />
               </div>
             </div>
@@ -242,21 +279,42 @@ export default function Register() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors shadow-lg shadow-blue-500/30 disabled:opacity-70 mt-4"
+              className="w-full rounded-2xl bg-gradient-to-r from-blue-600 via-blue-500 to-violet-600 py-4 font-bold text-lg text-white transition duration-300 hover:scale-[1.02] shadow-2xl shadow-blue-900/40 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? "Registering..." : "Sign Up for Alerts"}
+              {isSubmitting ? "Creating Account..." : "Create Account"}
             </button>
           </form>
 
-          <p className="mt-8 text-center text-sm text-gray-600">
-            Already registered?{" "}
+          <div className="relative my-8">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-800"></div>
+            </div>
+
+            <div className="relative flex justify-center">
+              <span className="bg-slate-950 px-4 text-sm text-slate-500">
+                OR
+              </span>
+            </div>
+          </div>
+
+          <button className="w-full rounded-2xl border border-slate-700 bg-slate-900 py-4 text-slate-300 font-semibold hover:bg-slate-800 transition">
+            Continue with Google
+          </button>
+
+          <p className="mt-10 text-center text-slate-400">
+            Already have an account?
             <Link
               to="/login"
-              className="text-blue-600 hover:text-blue-800 font-semibold"
+              className="ml-2 font-semibold text-blue-400 hover:text-blue-300 transition"
             >
-              Sign in here
+              Sign In
             </Link>
           </p>
+
+          <div className="mt-8 text-center text-xs text-slate-600">
+            By creating an account you agree to receive verified public alerts
+            and emergency notifications.
+          </div>
         </div>
       </div>
     </div>

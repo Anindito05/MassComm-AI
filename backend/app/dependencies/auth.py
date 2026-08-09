@@ -44,19 +44,16 @@ def get_current_user(decoded_token: dict = Depends(verify_firebase_token), db: S
     """Fetches the user from MySQL using the Firebase UID."""
     uid = decoded_token.get("uid")
     user = db.query(User).filter(User.uid == uid).first()
-    
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found in MySQL database. Needs synchronization.",
         )
-    
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This account has been deactivated.",
         )
-        
     return user
 
 def require_admin(user: User = Depends(get_current_user)):

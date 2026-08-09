@@ -5,18 +5,27 @@ import axios from "axios";
 export default function ManagerDashboard() {
   const { currentUser, logout } = useAuth();
 
+  // Active Tab State: 'studio' | 'copilot' | 'history'
+  const [activeTab, setActiveTab] = useState("studio");
+
+  // Backend Data States
   const [templates, setTemplates] = useState([]);
   const [filters, setFilters] = useState({ states: [], cities: [] });
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [expandedCampaignId, setExpandedCampaignId] = useState(null);
 
+  // Broadcast & Form States
   const [selectedTemplate, setSelectedTemplate] = useState("custom");
   const [campaignData, setCampaignData] = useState({
     title: "",
-    content: "",
+    content: "", // Can be string or JSON object from AI
     target_state: "all",
     target_city: "all",
     channels: ["in_app"], // Default mandatory channel
   });
 
+  // AI Generator Form
   const [aiForm, setAiForm] = useState({
     location: "",
     event: "",
@@ -27,6 +36,7 @@ export default function ManagerDashboard() {
   const [isSending, setIsSending] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ text: "", type: "" });
 
+  // 1. Fetch Templates and Location Filters on Load
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -41,25 +51,69 @@ export default function ManagerDashboard() {
         setTemplates(tplRes.data);
         setFilters(filterRes.data);
       } catch (error) {
-        console.error("Failed to load dashboard data", error);
+        console.error("Failed to load initial data:", error);
       }
     };
     if (currentUser) fetchData();
   }, [currentUser]);
 
-  const handleChannelToggle = (channel) => {
-    if (channel === "in_app") return; // In-app is mandatory
+  // 2. Fetch Campaign History when History Tab is active
+  const fetchCampaignHistory = async () => {
+    setHistoryLoading(true);
+    try {
+      const token = await currentUser.getIdToken();
+      const response = await axios.get(
+        "http://127.0.0.1:8000/campaigns/my-campaigns",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      setHistory(response.data);
+    } catch (error) {
+      console.error("Failed to fetch campaign history:", error);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
+  useEffect(() => {
+    if (activeTab === "history" && currentUser) {
+      fetchCampaignHistory();
+    }
+  }, [activeTab, currentUser]);
+
+  // Handle Template Selection
+  const handleTemplateChange = (e) => {
+    const tplId = e.target.value;
+    setSelectedTemplate(tplId);
+
+    if (tplId === "custom") {
+      setCampaignData((prev) => ({ ...prev, title: "", content: "" }));
+    } else {
+      const tpl = templates.find((t) => t.id === parseInt(tplId));
+      if (tpl) {
+        setCampaignData((prev) => ({
+          ...prev,
+          title: `[Official] ${tpl.template_name}`,
+          content: tpl.base_content_english,
+        }));
+      }
+    }
+  };
+
+  // Toggle Delivery Channels
+  const handleChannelToggle = (channel) => {
+    if (channel === "in_app") return; // Web in-app is mandatory in backend
     setCampaignData((prev) => {
       const exists = prev.channels.includes(channel);
-      const updatedChannels = exists
+      const updated = exists
         ? prev.channels.filter((c) => c !== channel)
         : [...prev.channels, channel];
-
-      return { ...prev, channels: updatedChannels };
+      return { ...prev, channels: updated };
     });
   };
 
+  // 3. AI Generation & Multi-lingual refinement
   const handleGenerateAI = async (e) => {
     e.preventDefault();
     setIsGenerating(true);
@@ -73,22 +127,25 @@ export default function ManagerDashboard() {
         { headers: { Authorization: `Bearer ${token}` } },
       );
 
-      const generatedData = response.data.data;
+      const aiResult = response.data.data; // Structure: { title, translations: {...} }
 
       setCampaignData((prev) => ({
         ...prev,
-        title: generatedData.title,
-        content: generatedData,
+        title: aiResult.title || `ALERT: ${aiForm.event} in ${aiForm.location}`,
+        content: aiResult,
       }));
       setSelectedTemplate("custom");
 
       setStatusMsg({
-        text: "AI Content Generated and Translated into 12 Languages!",
+        text: "AI alert generated and multi-translated successfully!",
         type: "success",
       });
     } catch (err) {
+      console.error(err);
       setStatusMsg({
-        text: err.response?.data?.detail || "AI Generation failed.",
+        text:
+          err.response?.data?.detail ||
+          "AI Generation failed. Check backend configuration.",
         type: "error",
       });
     } finally {
@@ -96,6 +153,23 @@ export default function ManagerDashboard() {
     }
   };
 
+  // Refine specific language content inside AI Payload
+  const handleRefineTranslation = (langKey, newValue) => {
+    if (typeof campaignData.content !== "object") return;
+
+    setCampaignData((prev) => ({
+      ...prev,
+      content: {
+        ...prev.content,
+        translations: {
+          ...prev.content.translations,
+          [langKey]: newValue,
+        },
+      },
+    }));
+  };
+
+  // 4. Dispatch Campaign Broadcast
   const handleSendCampaign = async (e) => {
     e.preventDefault();
     setIsSending(true);
@@ -103,10 +177,19 @@ export default function ManagerDashboard() {
 
     try {
       const token = await currentUser.getIdToken();
+
       const payload = {
-        ...campaignData,
+        title: campaignData.title,
+        content: campaignData.content,
+        target_state:
+          campaignData.target_state === "all"
+            ? null
+            : campaignData.target_state,
+        target_city:
+          campaignData.target_city === "all" ? null : campaignData.target_city,
         template_id:
           selectedTemplate === "custom" ? null : parseInt(selectedTemplate),
+        channels: campaignData.channels,
       };
 
       const response = await axios.post(
@@ -125,277 +208,516 @@ export default function ManagerDashboard() {
       });
       setSelectedTemplate("custom");
     } catch (err) {
-      setStatusMsg({
-        text: err.response?.data?.detail || "Failed to dispatch campaign.",
-        type: "error",
-      });
+      let errorMessage = "Failed to dispatch campaign.";
+      if (err.response?.data?.detail) {
+        errorMessage =
+          typeof err.response.data.detail === "string"
+            ? err.response.data.detail
+            : "Validation Error on Dispatch";
+      }
+      setStatusMsg({ text: errorMessage, type: "error" });
     } finally {
       setIsSending(false);
-      setTimeout(() => setStatusMsg({ text: "", type: "" }), 5000);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
-      <nav className="bg-blue-900 text-white px-8 py-4 flex justify-between items-center shadow-md">
-        <div className="flex items-center space-x-4">
-          <h1 className="text-xl font-black tracking-tight">MassComm AI</h1>
-          <span className="bg-blue-800 px-3 py-1 rounded text-xs font-semibold uppercase">
-            Manager Console
-          </span>
-        </div>
-        <button
-          onClick={logout}
-          className="border border-blue-400 hover:bg-blue-800 text-white font-bold px-4 py-2 rounded text-sm transition-all"
-        >
-          Sign Out
-        </button>
-      </nav>
+    <div className="min-h-screen bg-slate-950 text-white overflow-x-hidden">
+      {/* Background glow effects */}
+      <div className="fixed inset-0 -z-10">
+        <div className="absolute top-0 left-0 w-[500px] h-[500px] rounded-full bg-blue-600/15 blur-[160px]" />
+        <div className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full bg-violet-600/15 blur-[170px]" />
+      </div>
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
-        <h2 className="text-3xl font-extrabold text-slate-900 mb-6">
-          Broadcast Studio
-        </h2>
-
-        {statusMsg.text && (
-          <div
-            className={`p-4 mb-6 rounded-lg font-bold ${statusMsg.type === "success" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}
-          >
-            {statusMsg.text}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* LEFT: AI Copilot Section */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-            <h3 className="text-lg font-black text-purple-700 mb-4 flex items-center">
-              <span className="mr-2">✨</span> AI Content Copilot
-            </h3>
-            <p className="text-sm text-slate-500 mb-6">
-              Describe the emergency. The AI will generate a compliant alert and
-              translate it into 12 Indian languages.
+      <div className="flex flex-col md:flex-row min-h-screen">
+        {/* Sidebar */}
+        <aside className="w-full md:w-72 bg-slate-900/70 border-b md:border-b-0 md:border-r border-slate-800 backdrop-blur-xl p-6 flex flex-col justify-between">
+          <div>
+            <h1 className="text-3xl font-black">
+              MassComm<span className="text-blue-500">AI</span>
+            </h1>
+            <p className="text-slate-500 mt-1 text-sm">
+              Campaign Manager Panel
             </p>
 
-            <form onSubmit={handleGenerateAI} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Location
+            {/* Navigation Tabs */}
+            <nav className="mt-8 space-y-3">
+              <button
+                onClick={() => setActiveTab("studio")}
+                className={`w-full rounded-2xl py-3.5 px-5 font-bold text-left transition ${
+                  activeTab === "studio"
+                    ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-lg"
+                    : "bg-slate-800/80 text-slate-300 hover:bg-slate-700"
+                }`}
+              >
+                🚀 Broadcast Studio
+              </button>
+
+              <button
+                onClick={() => setActiveTab("copilot")}
+                className={`w-full rounded-2xl py-3.5 px-5 font-bold text-left transition ${
+                  activeTab === "copilot"
+                    ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-lg"
+                    : "bg-slate-800/80 text-slate-300 hover:bg-slate-700"
+                }`}
+              >
+                🤖 AI Copilot
+              </button>
+
+              <button
+                onClick={() => setActiveTab("history")}
+                className={`w-full rounded-2xl py-3.5 px-5 font-bold text-left transition ${
+                  activeTab === "history"
+                    ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-lg"
+                    : "bg-slate-800/80 text-slate-300 hover:bg-slate-700"
+                }`}
+              >
+                📊 Campaign History
+              </button>
+            </nav>
+          </div>
+
+          <button
+            onClick={logout}
+            className="w-full mt-8 rounded-2xl bg-red-600/90 py-3.5 font-bold hover:bg-red-700 transition text-white"
+          >
+            Sign Out
+          </button>
+        </aside>
+
+        {/* Main Workspace */}
+        <main className="flex-1 p-6 md:p-10">
+          <header className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl md:text-4xl font-black">
+                {activeTab === "studio" && "Broadcast Console"}
+                {activeTab === "copilot" && "AI Copilot Broadcast Refinement"}
+                {activeTab === "history" && "Dispatched Campaign History"}
+              </h1>
+              <p className="text-slate-400 mt-1 text-sm">
+                Manager:{" "}
+                <span className="text-blue-400 font-semibold">
+                  {currentUser?.email}
+                </span>
+              </p>
+            </div>
+          </header>
+
+          {/* Status Message */}
+          {statusMsg.text && (
+            <div
+              className={`mt-6 rounded-2xl p-4 font-semibold ${
+                statusMsg.type === "success"
+                  ? "bg-green-600/20 border border-green-500 text-green-300"
+                  : "bg-red-600/20 border border-red-500 text-red-300"
+              }`}
+            >
+              {statusMsg.text}
+            </div>
+          )}
+
+          {/* ================= TAB 1: BROADCAST STUDIO ================= */}
+          {activeTab === "studio" && (
+            <div className="grid xl:grid-cols-2 gap-8 mt-8">
+              {/* Left Column: Generator Form */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 md:p-8">
+                <h2 className="text-2xl font-black mb-4">1. Draft Content</h2>
+
+                {/* Template Selector */}
+                <div className="mb-6">
+                  <label className="block text-xs text-slate-400 mb-2">
+                    Preset Templates
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={aiForm.location}
-                    onChange={(e) =>
-                      setAiForm({ ...aiForm, location: e.target.value })
-                    }
-                    className="w-full p-2.5 border rounded outline-none text-sm"
-                    placeholder="e.g., Howrah"
-                  />
+                  <select
+                    value={selectedTemplate}
+                    onChange={handleTemplateChange}
+                    className="w-full rounded-2xl bg-slate-950 border border-slate-700 p-3.5 text-sm"
+                  >
+                    <option value="custom">Custom / AI Generated</option>
+                    {templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.template_name} ({t.category})
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Event
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={aiForm.event}
-                    onChange={(e) =>
-                      setAiForm({ ...aiForm, event: e.target.value })
-                    }
-                    className="w-full p-2.5 border rounded outline-none text-sm"
-                    placeholder="e.g., Flood"
-                  />
-                </div>
+
+                <form onSubmit={handleGenerateAI} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        Location
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={aiForm.location}
+                        onChange={(e) =>
+                          setAiForm({ ...aiForm, location: e.target.value })
+                        }
+                        placeholder="e.g. Mumbai"
+                        className="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        Event
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={aiForm.event}
+                        onChange={(e) =>
+                          setAiForm({ ...aiForm, event: e.target.value })
+                        }
+                        placeholder="e.g. Heavy Rainfall"
+                        className="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">
+                      Severity
+                    </label>
+                    <select
+                      value={aiForm.severity}
+                      onChange={(e) =>
+                        setAiForm({ ...aiForm, severity: e.target.value })
+                      }
+                      className="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm"
+                    >
+                      <option value="Low">Low</option>
+                      <option value="Moderate">Moderate</option>
+                      <option value="High">High</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">
+                      Alert Details
+                    </label>
+                    <textarea
+                      required
+                      value={aiForm.details}
+                      onChange={(e) =>
+                        setAiForm({ ...aiForm, details: e.target.value })
+                      }
+                      className="w-full h-28 rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm outline-none focus:border-blue-500"
+                      placeholder="Add event context..."
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isGenerating}
+                    className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-3.5 font-bold hover:opacity-90 transition disabled:opacity-50"
+                  >
+                    {isGenerating
+                      ? "Generating Multilingual Translations..."
+                      : "Generate AI Alert"}
+                  </button>
+                </form>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Severity
-                </label>
-                <select
-                  value={aiForm.severity}
-                  onChange={(e) =>
-                    setAiForm({ ...aiForm, severity: e.target.value })
-                  }
-                  className="w-full p-2.5 border rounded outline-none text-sm bg-white"
+              {/* Right Column: Dispatch Console */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 md:p-8">
+                <h2 className="text-2xl font-black mb-4">
+                  2. Configure & Dispatch
+                </h2>
+
+                <form onSubmit={handleSendCampaign} className="space-y-5">
+                  {/* Delivery Channels */}
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-2">
+                      Delivery Channels
+                    </label>
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        disabled
+                        className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs opacity-80 cursor-not-allowed"
+                      >
+                        ✓ In-App (Mandatory)
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleChannelToggle("sms")}
+                        className={`px-4 py-2 rounded-xl border text-xs font-bold transition ${
+                          campaignData.channels.includes("sms")
+                            ? "bg-green-600/20 border-green-500 text-green-300"
+                            : "border-slate-700 bg-slate-950 text-slate-400"
+                        }`}
+                      >
+                        {campaignData.channels.includes("sms")
+                          ? "✓ SMS Active"
+                          : "+ Add SMS"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleChannelToggle("email")}
+                        className={`px-4 py-2 rounded-xl border text-xs font-bold transition ${
+                          campaignData.channels.includes("email")
+                            ? "bg-cyan-600/20 border-cyan-500 text-cyan-300"
+                            : "border-slate-700 bg-slate-950 text-slate-400"
+                        }`}
+                      >
+                        {campaignData.channels.includes("email")
+                          ? "✓ Email Active"
+                          : "+ Add Email"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Target Audience Filters */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        State Target
+                      </label>
+                      <select
+                        value={campaignData.target_state}
+                        onChange={(e) =>
+                          setCampaignData({
+                            ...campaignData,
+                            target_state: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm"
+                      >
+                        <option value="all">All States</option>
+                        {filters.states.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">
+                        City Target
+                      </label>
+                      <select
+                        value={campaignData.target_city}
+                        onChange={(e) =>
+                          setCampaignData({
+                            ...campaignData,
+                            target_city: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm"
+                      >
+                        <option value="all">All Cities</option>
+                        {filters.cities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Campaign Title */}
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">
+                      Broadcast Title
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={campaignData.title}
+                      onChange={(e) =>
+                        setCampaignData({
+                          ...campaignData,
+                          title: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm"
+                    />
+                  </div>
+
+                  {/* Message Payload Editor */}
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">
+                      English Payload Preview
+                    </label>
+                    <textarea
+                      required
+                      value={
+                        typeof campaignData.content === "object"
+                          ? campaignData.content.translations?.en || ""
+                          : campaignData.content
+                      }
+                      onChange={(e) => {
+                        if (typeof campaignData.content === "object") {
+                          handleRefineTranslation("en", e.target.value);
+                        } else {
+                          setCampaignData({
+                            ...campaignData,
+                            content: e.target.value,
+                          });
+                        }
+                      }}
+                      className="w-full h-32 rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm font-mono text-slate-200"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isSending || !campaignData.title}
+                    className="w-full rounded-xl bg-gradient-to-r from-blue-600 via-cyan-500 to-violet-600 py-4 font-black hover:opacity-95 transition disabled:opacity-50"
+                  >
+                    {isSending ? "Dispatching..." : "🚀 Dispatch Campaign"}
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* ================= TAB 2: AI COPILOT ================= */}
+          {activeTab === "copilot" && (
+            <div className="mt-8 max-w-4xl mx-auto rounded-3xl bg-slate-900 border border-slate-800 p-8">
+              <h2 className="text-2xl font-black mb-2">
+                AI Copilot Refinement Center
+              </h2>
+              <p className="text-slate-400 text-sm mb-6">
+                Review and manually edit the AI-generated translation strings
+                before broadcasting.
+              </p>
+
+              {typeof campaignData.content === "object" &&
+              campaignData.content.translations ? (
+                <div className="space-y-4">
+                  <h3 className="font-bold text-blue-400">
+                    Generated Regional Translations
+                  </h3>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {Object.entries(campaignData.content.translations).map(
+                      ([langKey, text]) => (
+                        <div
+                          key={langKey}
+                          className="rounded-2xl bg-slate-950 border border-slate-800 p-4"
+                        >
+                          <span className="text-xs font-bold text-violet-400 uppercase">
+                            {langKey}
+                          </span>
+                          <textarea
+                            value={text}
+                            onChange={(e) =>
+                              handleRefineTranslation(langKey, e.target.value)
+                            }
+                            className="w-full mt-2 h-20 bg-slate-900 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      ),
+                    )}
+                  </div>
+
+                  <button
+                    onClick={() => setActiveTab("studio")}
+                    className="mt-6 w-full py-3 rounded-xl bg-blue-600 font-bold hover:bg-blue-500 transition"
+                  >
+                    Return to Broadcast Studio
+                  </button>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-slate-500 border border-dashed border-slate-800 rounded-2xl">
+                  No AI content generated yet. Use the 🚀 Broadcast Studio to
+                  create an AI draft first.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ================= TAB 3: CAMPAIGN HISTORY ================= */}
+          {activeTab === "history" && (
+            <div className="mt-8 rounded-3xl bg-slate-900 border border-slate-800 p-6 md:p-8">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-black sm:text-xl sm:font-extrabold">
+                  Dispatched Campaign History
+                </h2>
+                <button
+                  onClick={fetchCampaignHistory}
+                  className="m-1 px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xm font-bold transition"
                 >
-                  <option value="Low">Low (Advisory)</option>
-                  <option value="Moderate">Moderate (Warning)</option>
-                  <option value="High">High (Critical/Evacuation)</option>
-                </select>
+                  🔄 Refresh
+                </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Additional Details
-                </label>
-                <textarea
-                  required
-                  value={aiForm.details}
-                  onChange={(e) =>
-                    setAiForm({ ...aiForm, details: e.target.value })
-                  }
-                  className="w-full p-3 border rounded outline-none h-24 text-sm"
-                  placeholder="e.g., River water entering ground floor homes."
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isGenerating}
-                className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-all disabled:opacity-70 flex justify-center items-center"
-              >
-                {isGenerating
-                  ? "🧠 AI is Thinking & Translating..."
-                  : "Generate Multilingual Alert"}
-              </button>
-            </form>
-          </div>
-
-          {/* RIGHT: Campaign Dispatch Section */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-            <h3 className="text-lg font-black text-blue-900 mb-4">
-              Manual Override & Dispatch
-            </h3>
-
-            <form onSubmit={handleSendCampaign} className="space-y-6">
-              {/* TARGET CHANNELS SELECTOR */}
-              <div className="bg-slate-100 p-4 rounded-lg border border-slate-200">
-                <label className="block text-xs font-bold text-slate-700 mb-2 uppercase tracking-wide">
-                  Target Broadcast Channels
-                </label>
-                <div className="flex items-center space-x-6 text-sm font-semibold">
-                  <label className="flex items-center space-x-2 cursor-not-allowed opacity-80">
-                    <input
-                      type="checkbox"
-                      checked
-                      disabled
-                      className="rounded text-blue-600"
-                    />
-                    <span>Web App (Mandatory)</span>
-                  </label>
-
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={campaignData.channels.includes("sms")}
-                      onChange={() => handleChannelToggle("sms")}
-                      className="rounded text-blue-600 focus:ring-blue-500"
-                    />
-                    <span>SMS (Twilio)</span>
-                  </label>
-
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={campaignData.channels.includes("email")}
-                      onChange={() => handleChannelToggle("email")}
-                      className="rounded text-blue-600 focus:ring-blue-500"
-                    />
-                    <span>Email (Node.js Service)</span>
-                  </label>
+              {historyLoading ? (
+                <div className="p-8 text-center text-slate-400">
+                  Loading history...
                 </div>
-              </div>
-
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Target State
-                  </label>
-                  <select
-                    value={campaignData.target_state}
-                    onChange={(e) =>
-                      setCampaignData({
-                        ...campaignData,
-                        target_state: e.target.value,
-                      })
-                    }
-                    className="w-full p-2 border rounded text-sm bg-white"
-                  >
-                    <option value="all">All States</option>
-                    {filters.states.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+              ) : history.length === 0 ? (
+                <div className="p-8 text-center text-slate-500 border border-dashed border-slate-800 rounded-2xl">
+                  No dispatched campaigns found.
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Target City
-                  </label>
-                  <select
-                    value={campaignData.target_city}
-                    onChange={(e) =>
-                      setCampaignData({
-                        ...campaignData,
-                        target_city: e.target.value,
-                      })
-                    }
-                    className="w-full p-2 border rounded text-sm bg-white"
-                  >
-                    <option value="all">All Cities</option>
-                    {filters.cities.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+              ) : (
+                <div className="space-y-4">
+                  {history.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-2xl bg-slate-950 border border-slate-800 p-5"
+                    >
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                          <h3 className="text-lg font-bold text-white">
+                            {item.title}
+                          </h3>
+                          <p className="text-xs text-slate-400 mt-1">
+                            Dispatched on:{" "}
+                            {new Date(item.created_at).toLocaleString()}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="px-3 py-1 bg-emerald-500/20 text-emerald-400 text-xs font-bold rounded-full">
+                            {item.delivered} Delivered
+                          </span>
+                          {item.failed > 0 && (
+                            <span className="px-3 py-1 bg-red-500/20 text-red-400 text-xs font-bold rounded-full">
+                              {item.failed} Failed
+                            </span>
+                          )}
+                          <button
+                            onClick={() =>
+                              setExpandedCampaignId(
+                                expandedCampaignId === item.id ? null : item.id,
+                              )
+                            }
+                            className="px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs"
+                          >
+                            {expandedCampaignId === item.id
+                              ? "Hide Details"
+                              : "View Payload"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Expandable Details */}
+                      {expandedCampaignId === item.id && (
+                        <div className="mt-4 pt-4 border-t border-slate-800 text-xs font-mono bg-slate-900/50 p-4 rounded-xl">
+                          <p className="text-slate-400 mb-2">
+                            Payload Content:
+                          </p>
+                          <pre className="whitespace-pre-wrap text-slate-300">
+                            {typeof item.description === "object"
+                              ? JSON.stringify(item.description, null, 2)
+                              : item.description}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Campaign Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={campaignData.title}
-                  onChange={(e) =>
-                    setCampaignData({ ...campaignData, title: e.target.value })
-                  }
-                  className="w-full p-3 border rounded outline-none text-sm font-semibold text-blue-900 bg-blue-50/50"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Message Payload (AI JSON or Plain Text)
-                </label>
-                <textarea
-                  required
-                  readOnly={typeof campaignData.content === "object"}
-                  value={
-                    typeof campaignData.content === "object"
-                      ? JSON.stringify(campaignData.content, null, 2)
-                      : campaignData.content
-                  }
-                  onChange={(e) =>
-                    setCampaignData({
-                      ...campaignData,
-                      content: e.target.value,
-                    })
-                  }
-                  className={`w-full p-3 border rounded outline-none h-48 font-mono text-[11px] ${typeof campaignData.content === "object" ? "bg-slate-100 text-slate-500" : ""}`}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSending || !campaignData.title}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-lg shadow-lg transition-all disabled:opacity-50 text-lg"
-              >
-                {isSending
-                  ? "Dispatching Broadcast..."
-                  : "Dispatch Broadcast Now 🚀"}
-              </button>
-            </form>
-          </div>
-        </div>
-      </main>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

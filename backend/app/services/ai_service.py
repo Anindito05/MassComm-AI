@@ -47,7 +47,6 @@ def _sync_generate_call(location: str, event: str, severity: str, details: str) 
         host=settings.ollama_api_url,
         headers={'Authorization': 'Bearer ' + settings.ollama_api_key}
     )
-
     messages = [{'role': 'user', 'content': prompt}]
     response = client.chat(model=settings.ollama_model, messages=messages)
     return response['message']['content']
@@ -55,14 +54,10 @@ def _sync_generate_call(location: str, event: str, severity: str, details: str) 
 async def generate_multilingual_campaign(location: str, event: str, severity: str, details: str) -> dict:
     try:
         raw_text = await asyncio.to_thread(_sync_generate_call, location, event, severity, details)
-        
         print(raw_text)
-        
         json_match = re.search(r'\{.*\}', raw_text, re.DOTALL)
-        
         if not json_match:
             raise Exception("The AI did not return a valid JSON structure.")
-            
         clean_json = json_match.group(0)
         return json.loads(clean_json)
         
