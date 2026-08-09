@@ -3,7 +3,8 @@ backend/.env
 backend/.venv/
 backend/__pycache__/
 firebase_credentials.json
-
+backend\app\services\test.py
+__pycache__/
 
 # React Frontend
 frontend/node_modules/
